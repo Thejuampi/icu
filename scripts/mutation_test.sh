@@ -117,13 +117,28 @@ for gate in scripts/mutago-baseline.json scripts/mutago.yml scripts/mutation.sh;
   fi
 done
 
-# ci.yml: compare current file to MUTATION_BASE (this branch added the
-# mutation job versus origin/master). Also test job-ci-only vs mutation-job edits.
-out="$(cd "$repo" && MUTATION_BASE=origin/master bash "$sh" --plan --diff-file .github/workflows/ci.yml)"
-if echo "$out" | grep -q '^ACTION=CANARY' && echo "$out" | grep -q 'FILES=.*zepp_series.go'; then
-  ok "plan canary when ci.yml mutation job differs from origin/master"
+# ci.yml vs origin/master: CANARY only when the mutation job or another
+# mutation-gate region actually changes. Job `ci`-only edits (and an
+# identical file) must SKIP. After #64 merged, master already has the
+# mutation job, so a leftover "always CANARY" check would fail every PR.
+if git -C "$repo" show origin/master:.github/workflows/ci.yml >"$tmp/ci-master.yml"; then
+  if bash "$sh" --workflow-affected "$tmp/ci-master.yml" "$repo/.github/workflows/ci.yml" >"$tmp/wf-out" 2>"$tmp/wf-err"; then
+    out="$(cd "$repo" && MUTATION_BASE=origin/master bash "$sh" --plan --diff-file .github/workflows/ci.yml)"
+    if echo "$out" | grep -q '^ACTION=CANARY' && echo "$out" | grep -q 'FILES=.*zepp_series.go'; then
+      ok "plan canary when ci.yml mutation job differs from origin/master"
+    else
+      fail "plan ci.yml vs origin/master should CANARY: $out"
+    fi
+  else
+    out="$(cd "$repo" && MUTATION_BASE=origin/master bash "$sh" --plan --diff-file .github/workflows/ci.yml)"
+    if echo "$out" | grep -q '^ACTION=SKIP'; then
+      ok "plan skip when ci.yml mutation job is unchanged vs origin/master"
+    else
+      fail "plan ci.yml vs origin/master should SKIP (job ci-only or identical): $out ($(cat "$tmp/wf-out" "$tmp/wf-err"))"
+    fi
+  fi
 else
-  fail "plan ci.yml vs origin/master should CANARY: $out"
+  fail "could not read origin/master:.github/workflows/ci.yml"
 fi
 
 cp "$repo/.github/workflows/ci.yml" "$tmp/ci-orig.yml"
