@@ -77,6 +77,32 @@ func TestWrapZeppTransportErrorOmitsSentinelPII(t *testing.T) {
 			userID:   "fixture@example.invalid",
 			inner:    fmt.Errorf("Get %s: i/o timeout", "https://api-user-us2.example.invalid/v2/registrations/tokens?EMAIL=fixture@example.invalid&LOGIN_TOKEN="+token),
 		},
+		{
+			// No :// and no userID in the cause: redaction must still
+			// trigger on sensitive query keys alone.
+			name:     "query-only cause without a URL",
+			endpoint: "https://api.example.invalid/users/me/events",
+			userID:   "",
+			inner:    fmt.Errorf("upstream failed: token=%s&device_id=%s", token, deviceID),
+		},
+		{
+			name:     "query-only cause with uppercase keys",
+			endpoint: "https://api.example.invalid/users/me/events",
+			userID:   "",
+			inner:    fmt.Errorf("upstream failed: TOKEN=%s&DEVICE_ID=%s&LOGIN_TOKEN=%s&APP_TOKEN=%s", token, deviceID, token, token),
+		},
+		{
+			name:     "JSON quoted login_token field",
+			endpoint: "https://api.example.invalid/users/me/events",
+			userID:   "",
+			inner:    fmt.Errorf(`upstream failed: {"login_token":"%s"}`, token),
+		},
+		{
+			name:     "JSON-ish login_token colon value",
+			endpoint: "https://api.example.invalid/users/me/events",
+			userID:   "",
+			inner:    fmt.Errorf("upstream failed: login_token: %s", token),
+		},
 	}
 
 	for _, tc := range cases {
