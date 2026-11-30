@@ -357,6 +357,9 @@ func transportMessageNeedsRedaction(msg, userID, endpoint string) bool {
 	if userID != "" && strings.Contains(msg, userID) {
 		return true
 	}
+	if messageHasSensitiveURL(msg) {
+		return true
+	}
 
 	if endpoint == "" {
 		return false
@@ -375,18 +378,19 @@ func transportMessageNeedsRedaction(msg, userID, endpoint string) bool {
 }
 
 func redactTransportMessage(msg, userID, endpoint string) string {
-	msg = redactUserID(msg, userID)
-	if endpoint == "" {
-		return msg
-	}
-
-	shape := redactZeppEndpoint(endpoint)
-	if shape != "{redacted}" {
-		msg = strings.ReplaceAll(msg, endpoint, shape)
-		if u, err := url.Parse(endpoint); err == nil && u.RawQuery != "" {
-			msg = strings.ReplaceAll(msg, strings.TrimSuffix(endpoint, "?"+u.RawQuery), shape)
+	// Redact every URL in the text first so query-string removal does not
+	// depend on replacing userID or matching the exact endpoint string.
+	msg = redactURLsInText(msg)
+	if endpoint != "" {
+		shape := redactZeppEndpoint(endpoint)
+		if shape != "{redacted}" {
+			msg = strings.ReplaceAll(msg, endpoint, shape)
+			if u, err := url.Parse(endpoint); err == nil && u.RawQuery != "" {
+				msg = strings.ReplaceAll(msg, strings.TrimSuffix(endpoint, "?"+u.RawQuery), shape)
+			}
 		}
 	}
+	msg = redactSensitiveQueryParams(msg)
 
 	return redactUserID(msg, userID)
 }
@@ -433,4 +437,170 @@ func redactUserID(msg, userID string) string {
 	}
 
 	return strings.ReplaceAll(msg, userID, "{id}")
+}
+
+func messageHasSensitiveURL(msg string) bool {
+	for _, raw := range urlsInText(msg) {
+		u, err := url.Parse(raw)
+		if err != nil {
+			continue
+		}
+		if u.RawQuery != "" || u.User != nil || u.Fragment != "" {
+			return true
+		}
+	}
+
+	return false
+}
+
+// redactURLsInText replaces every URL in msg with redactZeppEndpoint, which
+// keeps the scheme, host and path shape and drops userinfo, query and fragment.
+func redactURLsInText(msg string) string {
+	var b strings.Builder
+	i := 0
+	for {
+		start, end, ok := nextURL(msg, i)
+		if !ok {
+			b.WriteString(msg[i:])
+
+			return b.String()
+		}
+		b.WriteString(msg[i:start])
+		b.WriteString(redactZeppEndpoint(msg[start:end]))
+		i = end
+	}
+}
+
+func urlsInText(msg string) []string {
+	var out []string
+	i := 0
+	for {
+		start, end, ok := nextURL(msg, i)
+		if !ok {
+			return out
+		}
+		out = append(out, msg[start:end])
+		i = end
+	}
+}
+
+func nextURL(msg string, from int) (start, end int, ok bool) {
+	idx := strings.Index(msg[from:], "://")
+	if idx < 0 {
+		return 0, 0, false
+	}
+	colon := from + idx
+	s := colon
+	for s > from && isURLSchemeByte(msg[s-1]) {
+		s--
+	}
+	if s == colon || !isLetterByte(msg[s]) {
+		return nextURL(msg, colon+3)
+	}
+	e := colon + 3
+	for e < len(msg) && !isURLStopByte(msg[e]) {
+		e++
+	}
+	trimmed := trimURLPunct(msg[s:e])
+
+	return s, s + len(trimmed), true
+}
+
+func isURLSchemeByte(c byte) bool {
+	return isLetterByte(c) || (c >= '0' && c <= '9') || c == '+' || c == '.' || c == '-'
+}
+
+func isLetterByte(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+func isURLStopByte(c byte) bool {
+	switch c {
+	case ' ', '\t', '\n', '\r', '<', '>', '"', '\'':
+		return true
+	default:
+		return false
+	}
+}
+
+func trimURLPunct(raw string) string {
+	for len(raw) > 0 {
+		c := raw[len(raw)-1]
+		switch c {
+		case '.', ',', ';', ')', ']', '}', '"', '\'', ':':
+			raw = raw[:len(raw)-1]
+		default:
+			return raw
+		}
+	}
+
+	return raw
+}
+
+// redactSensitiveQueryParams replaces values of userId, device_id and any
+// key containing "token" (case-insensitive) so leftovers still get stripped
+// if a URL was not recognized as one.
+func redactSensitiveQueryParams(msg string) string {
+	var b strings.Builder
+	i := 0
+	for i < len(msg) {
+		eq := strings.IndexByte(msg[i:], '=')
+		if eq < 0 {
+			b.WriteString(msg[i:])
+
+			return b.String()
+		}
+		eq += i
+		keyStart := queryKeyStart(msg, eq)
+		if keyStart < eq && isSensitiveQueryKey(msg[keyStart:eq]) {
+			valEnd := queryValueEnd(msg, eq+1)
+			b.WriteString(msg[i : eq+1])
+			b.WriteString("{redacted}")
+			i = valEnd
+
+			continue
+		}
+		b.WriteString(msg[i : eq+1])
+		i = eq + 1
+	}
+
+	return b.String()
+}
+
+func queryKeyStart(msg string, eq int) int {
+	s := eq
+	for s > 0 {
+		c := msg[s-1]
+		switch c {
+		case '?', '&', ' ', '\t', '\n', '\r':
+			return s
+		}
+		s--
+	}
+
+	return s
+}
+
+func queryValueEnd(msg string, from int) int {
+	e := from
+	for e < len(msg) {
+		c := msg[e]
+		switch c {
+		case '&', ' ', '\t', '\n', '\r', '#', '?':
+			return e
+		}
+		e++
+	}
+
+	return e
+}
+
+func isSensitiveQueryKey(key string) bool {
+	k := strings.ToLower(key)
+	switch k {
+	case "userid", "user_id", "user-id", "deviceid", "device_id", "device-id":
+		return true
+	default:
+		return strings.Contains(k, "token")
+	}
 }
