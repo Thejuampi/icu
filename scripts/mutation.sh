@@ -19,9 +19,12 @@
 #   scripts/mutago.yml
 #   scripts/mutation.sh
 #   .github/workflows/ci.yml — only if the mutation job itself, or the
-#   workflow `on:` / `concurrency` / `permissions` that affect that job,
-#   changed versus MUTATION_BASE. A change only to job `ci` does not
-#   count as a gate change.
+#   workflow `on:` / `concurrency` / `permissions` / `env:` / `defaults:`
+#   that affect that job, changed versus MUTATION_BASE. A change only to
+#   job `ci` does not count as a gate change. The mutation job step that
+#   runs this script pins MUTAGO_MODULE and MUTAGO_VERSION so a workflow
+#   `env:` override cannot swap the tool; changing those pins is a job
+#   body change and triggers the canary.
 #
 # If a gate file changes, the job does not SKIP: it runs mutago on the
 # high-risk files in the diff, or at least zepp_series.go (the canary),
@@ -39,6 +42,9 @@
 #   - scripts/mutago-baseline.json must exist and must not contain the
 #     canary mutant (file=zepp_series.go, line=353,
 #     mutator=expression/errorf-wrap).
+#   - the script's MUTAGO_MODULE / MUTAGO_VERSION defaults must be exactly
+#     github.com/quality-gates/mutago/v2/cmd/mutago and v2.10.45 (not the
+#     runtime env, which a workflow env: block could override).
 #
 # Baseline growth: the HEAD baseline "grew" if it has more mutant entries
 # than the baseline at MUTATION_BASE, or if it adds any (file, line,
@@ -139,7 +145,8 @@ announce_skip() {
 }
 
 # Returns 0 if ci.yml changes affect the mutation job (the job body, or
-# workflow-level on:/concurrency/permissions). Job `ci`-only edits return 1.
+# workflow-level on:/concurrency/permissions/env:/defaults:). Job `ci`-only
+# edits return 1.
 mutation_workflow_affected() {
   local base_text="$1" head_text="$2"
   MUTATION_BASE_YAML="$base_text" MUTATION_HEAD_YAML="$head_text" python3 - << 'PY'
@@ -206,6 +213,8 @@ def gate_view(text):
         top_block(text, "on"),
         top_block(text, "concurrency"),
         top_block(text, "permissions"),
+        top_block(text, "env"),
+        top_block(text, "defaults"),
         job_block(text, "mutation"),
     )
 
@@ -424,6 +433,52 @@ sys.exit(0)
 PY
 }
 
+# The defaults in the committed script (not the runtime env, which a
+# workflow env: block could override) must be exactly these pins.
+has_pinned_mutago_defaults() {
+  local file="$1"
+  [ -f "$file" ] || return 1
+  MUTATION_SCRIPT_CHECK="$file" python3 - << 'PINCHK'
+import os, sys
+
+want_mod = 'MUTAGO_MODULE="${MUTAGO_MODULE:-github.com/quality-gates/mutago/v2/cmd/mutago}"'
+want_ver = 'MUTAGO_VERSION="${MUTAGO_VERSION:-v2.10.45}"'
+path = os.environ["MUTATION_SCRIPT_CHECK"]
+found_mod = found_ver = False
+try:
+    lines = open(path, encoding="utf-8").read().splitlines()
+except OSError as exc:
+    print(f"FAIL: cannot read {path}: {exc}", file=sys.stderr)
+    sys.exit(1)
+for raw in lines:
+    stripped = raw.strip()
+    if stripped.startswith("#"):
+        continue
+    if stripped == want_mod:
+        found_mod = True
+    if stripped == want_ver:
+        found_ver = True
+if not found_mod:
+    print(
+        "FAIL: "
+        + path
+        + " default MUTAGO_MODULE must be exactly "
+        + "github.com/quality-gates/mutago/v2/cmd/mutago",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+if not found_ver:
+    print(
+        "FAIL: "
+        + path
+        + " default MUTAGO_VERSION must be exactly v2.10.45",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+sys.exit(0)
+PINCHK
+}
+
 check_invariants() {
   local script="$1" config="$2" baseline="$3"
   if [ ! -f "$script" ]; then
@@ -432,6 +487,9 @@ check_invariants() {
   fi
   if ! has_fail_on_escaped "$script"; then
     echo "FAIL: $script is missing --fail-on-escaped as a mutago argument" >&2
+    return 1
+  fi
+  if ! has_pinned_mutago_defaults "$script"; then
     return 1
   fi
   if [ ! -f "$config" ]; then

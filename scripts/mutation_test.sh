@@ -154,6 +154,92 @@ else
   fail "mutation job timeout change should be AFFECTED: $(cat "$tmp/out" "$tmp/err")"
 fi
 
+# M2: a workflow-level env: MUTAGO_* override (or a new defaults: block)
+# must be AFFECTED, not UNCHANGED.
+python3 - "$tmp" "$repo/.github/workflows/ci.yml" << 'M2YAML'
+from pathlib import Path
+import sys
+tmp, src = Path(sys.argv[1]), Path(sys.argv[2])
+t = src.read_text()
+needle = '  COVERAGE_FLOOR: "90.0"\n'
+if needle not in t:
+    raise SystemExit("COVERAGE_FLOOR not found in ci.yml")
+(tmp / "ci-workflow-env.yml").write_text(
+    t.replace(
+        needle,
+        needle + "  MUTAGO_VERSION: v0.0.1\n  MUTAGO_MODULE: example.com/not-mutago\n",
+        1,
+    )
+)
+idx = t.find("\njobs:")
+if idx < 0:
+    raise SystemExit("jobs: not found in ci.yml")
+(tmp / "ci-workflow-defaults.yml").write_text(
+    t[:idx] + "\ndefaults:\n  run:\n    shell: bash\n" + t[idx:]
+)
+M2YAML
+if bash "$sh" --workflow-affected "$tmp/ci-orig.yml" "$tmp/ci-workflow-env.yml" >"$tmp/out" 2>"$tmp/err"; then
+  if grep -q '^AFFECTED$' "$tmp/out"; then
+    ok "workflow env MUTAGO_* override is a mutation-gate change"
+  else
+    fail "workflow env override: $(cat "$tmp/out")"
+  fi
+else
+  fail "workflow env MUTAGO_* override should be AFFECTED: $(cat "$tmp/out" "$tmp/err")"
+fi
+if bash "$sh" --workflow-affected "$tmp/ci-orig.yml" "$tmp/ci-workflow-defaults.yml" >"$tmp/out" 2>"$tmp/err"; then
+  if grep -q '^AFFECTED$' "$tmp/out"; then
+    ok "workflow defaults: change is a mutation-gate change"
+  else
+    fail "workflow defaults change: $(cat "$tmp/out")"
+  fi
+else
+  fail "workflow defaults: change should be AFFECTED: $(cat "$tmp/out" "$tmp/err")"
+fi
+
+# The mutation testing step must pin MUTAGO_MODULE and MUTAGO_VERSION so
+# a workflow env: value cannot win.
+python3 - "$repo/.github/workflows/ci.yml" << 'M2STEP'
+from pathlib import Path
+import sys
+text = Path(sys.argv[1]).read_text().splitlines()
+want_mod = "github.com/quality-gates/mutago/v2/cmd/mutago"
+want_ver = "v2.10.45"
+step = "Mutation testing (high-risk diff)"
+start = None
+for i, line in enumerate(text):
+    if line.strip() == "- name: " + step:
+        start = i
+        break
+if start is None:
+    raise SystemExit("FAIL: missing step: " + step)
+end = len(text)
+for j in range(start + 1, len(text)):
+    s = text[j]
+    if s.startswith("      - ") or (s and s[0] not in " \t" and not s.lstrip().startswith("#")):
+        end = j
+        break
+mod = ver = None
+for line in text[start:end]:
+    stripped = line.strip()
+    if stripped.startswith("#"):
+        continue
+    if stripped.startswith("MUTAGO_MODULE:"):
+        mod = stripped.split(":", 1)[1].strip()
+    if stripped.startswith("MUTAGO_VERSION:"):
+        ver = stripped.split(":", 1)[1].strip()
+if mod != want_mod or ver != want_ver:
+    raise SystemExit(
+        "FAIL: mutation testing step pins MUTAGO_MODULE=%r MUTAGO_VERSION=%r, want %r and %r"
+        % (mod, ver, want_mod, want_ver)
+    )
+M2STEP
+if [ $? -eq 0 ]; then
+  ok "mutation testing step pins MUTAGO_MODULE and MUTAGO_VERSION"
+else
+  fail "mutation testing step does not pin mutago module/version"
+fi
+
 out="$(plan_action zepp_client.go)"
 if echo "$out" | grep -q '^ACTION=RUN' && echo "$out" | grep -q 'FILES=zepp_client.go'; then
   ok "plan RUN on high-risk Go-only diff (no forced canary)"
@@ -221,6 +307,42 @@ expect_exit "invariants fail if --fail-on-escaped is removed" 1 \
   bash "$sh" --check-invariants --script "$tmp/no-flag.sh"
 expect_exit "invariants fail if --fail-on-escaped is only in a comment" 1 \
   bash "$sh" --check-invariants --script "$tmp/commented-flag.sh"
+
+# Wrong MUTAGO_* defaults in the committed script must fail, even if the
+# runtime env still has the pins (the file is what CI will run).
+python3 - "$tmp" "$sh" << 'M2PIN'
+from pathlib import Path
+import sys
+tmp, src = Path(sys.argv[1]), Path(sys.argv[2])
+text = src.read_text()
+(tmp / "bad-version.sh").write_text(
+    text.replace(
+        'MUTAGO_VERSION="${MUTAGO_VERSION:-v2.10.45}"',
+        'MUTAGO_VERSION="${MUTAGO_VERSION:-v0.0.1}"',
+        1,
+    )
+)
+(tmp / "bad-module.sh").write_text(
+    text.replace(
+        'MUTAGO_MODULE="${MUTAGO_MODULE:-github.com/quality-gates/mutago/v2/cmd/mutago}"',
+        'MUTAGO_MODULE="${MUTAGO_MODULE:-example.com/not-mutago}"',
+        1,
+    )
+)
+M2PIN
+expect_exit "invariants fail if default MUTAGO_VERSION is not v2.10.45" 1 \
+  bash "$sh" --check-invariants --script "$tmp/bad-version.sh"
+if grep -q 'MUTAGO_VERSION must be exactly v2.10.45' "$tmp/err"; then
+  ok "version-pin failure names v2.10.45"
+else
+  fail "version-pin failure message: $(cat "$tmp/err")"
+fi
+expect_exit "invariants fail if default MUTAGO_MODULE is not the pinned module" 1 \
+  bash "$sh" --check-invariants --script "$tmp/bad-module.sh"
+# Runtime env must not satisfy the pin check on its own.
+expect_exit "invariants still pass when runtime MUTAGO_* env is poisoned" 0 \
+  env MUTAGO_MODULE=example.com/not-mutago MUTAGO_VERSION=v0.0.1 \
+  bash "$sh" --check-invariants
 
 printf '%s\n' 'enable_mutators:' '  - expression/errorf-wrap' '  - arithmetic/base' >"$tmp/bad.yml"
 expect_exit "invariants fail if enable_mutators is not exactly [expression/errorf-wrap]" 1 \

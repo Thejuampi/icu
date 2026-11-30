@@ -105,4 +105,8 @@ jobs:
           MUTATION_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || inputs.base }}
           # Dispatch can bypass the diff, e.g. files=zepp_series.go to re-verify the known %w mutant.
           MUTATION_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.files || '' }}
+          # Step env overrides workflow env. Keep these pins here so a
+          # workflow-level MUTAGO_* override cannot swap the tool.
+          MUTAGO_MODULE: github.com/quality-gates/mutago/v2/cmd/mutago
+          MUTAGO_VERSION: v2.10.45
         run: bash scripts/mutation.sh
