@@ -19,7 +19,9 @@ permissions:
 
 concurrency:
   # Same key for push and pull_request runs of a branch; never cancel master.
-  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  # workflow_dispatch (manual mutation re-verify) uses a distinct suffix so it
+  # does not cancel an in-flight PR CI run, and vice versa.
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && 'dispatch' || 'ci' }}
   cancel-in-progress: ${{ (github.head_ref || github.ref_name) != 'master' }}
 
 env:
