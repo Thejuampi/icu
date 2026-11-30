@@ -3,13 +3,25 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Git ref or SHA to diff against when files is empty. Default: origin/master.'
+        required: false
+        default: 'origin/master'
+      files:
+        description: 'Optional space-separated high-risk files to mutate (bypasses the diff). Example: zepp_series.go'
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
   # Same key for push and pull_request runs of a branch; never cancel master.
-  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  # workflow_dispatch (manual mutation re-verify) uses a distinct suffix so it
+  # does not cancel an in-flight PR CI run, and vice versa.
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && 'dispatch' || 'ci' }}
   cancel-in-progress: ${{ (github.head_ref || github.ref_name) != 'master' }}
 
 env:
@@ -20,6 +32,8 @@ env:
 
 jobs:
   ci:
+    # workflow_dispatch is for the mutation job (e.g. re-verify zepp_series.go).
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -66,3 +80,33 @@ jobs:
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
           args: ./...
+
+  # Separate from job `ci` so it does not share the 20 min timeout or the 90% floor.
+  # pull_request + workflow_dispatch only; never on push (including master).
+  mutation:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+
+      - name: Mutation script tests
+        run: bash scripts/mutation_test.sh
+
+      - name: Mutation testing (high-risk diff)
+        env:
+          # PR: diff against the PR base SHA. Dispatch: inputs.base (default origin/master).
+          MUTATION_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || inputs.base }}
+          # Dispatch can bypass the diff, e.g. files=zepp_series.go to re-verify the known %w mutant.
+          MUTATION_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.files || '' }}
+          # Step env overrides workflow env. Keep these pins here so a
+          # workflow-level MUTAGO_* override cannot swap the tool.
+          MUTAGO_MODULE: github.com/quality-gates/mutago/v2/cmd/mutago
+          MUTAGO_VERSION: v2.10.45
+        run: bash scripts/mutation.sh

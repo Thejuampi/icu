@@ -1,0 +1,587 @@
+{
+  "version": 1,
+  "mutants": [
+    {
+      "id": "0b177937cda0bf2832002c9116f7c988",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 224
+    },
+    {
+      "id": "a025c5e4a524ad178a446282eedc910f",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 240
+    },
+    {
+      "id": "92cede3567761c49c6cb1e16c1f553e6",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 204
+    },
+    {
+      "id": "4c93f80c844b3832489e5d00333131d2",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 196
+    },
+    {
+      "id": "9edbd283d8ae018e5a7d829bdba5b116",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 235
+    },
+    {
+      "id": "13c53484188ada6e8ffd9b05e6b9d7ac",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 130
+    },
+    {
+      "id": "64bbc5d1059539fe0af0c9dd13e1e9fb",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 230
+    },
+    {
+      "id": "62db1b9439405e7b7efcbacfa35db742",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 115
+    },
+    {
+      "id": "d3b95ad7ee99c31218ecf276dc49452b",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 275
+    },
+    {
+      "id": "0c7a50f595339b5d4de9715a831c61ae",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 440
+    },
+    {
+      "id": "c55b55a1a41b87547979d840ab8919a1",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 267
+    },
+    {
+      "id": "2209a2f89003db4544c9e7f805ea13e5",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 470
+    },
+    {
+      "id": "44a901e8d66451a43369ee0c2b5f4835",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 249
+    },
+    {
+      "id": "885c51f4da878d04c0fe9b6052b4bcff",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 484
+    },
+    {
+      "id": "357ce5318a0fb9ecde8bbc040bbfbd7e",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 435
+    },
+    {
+      "id": "4ef07f39da58f341dccb9e7d32332e3f",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 481
+    },
+    {
+      "id": "1854c528cad146c43c4eb6fbfbd6235f",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 487
+    },
+    {
+      "id": "8d56b8eb795e468b0fea4ec57e50c54b",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 493
+    },
+    {
+      "id": "92b4cd1f28fbf11653190894ae7f5125",
+      "file": "zepp.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 949
+    },
+    {
+      "id": "0eb05b36b58488153c4d7fabd11a932b",
+      "file": "zepp.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 371
+    },
+    {
+      "id": "94dc19882ff32086062526e2df5d1f66",
+      "file": "zepp.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 870
+    },
+    {
+      "id": "288d88314a88095152129561827ddca7",
+      "file": "config_store.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 490
+    },
+    {
+      "id": "a2e1ebfdf71578b578ec29cf367ebb68",
+      "file": "zepp.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 763
+    },
+    {
+      "id": "d84fb7daa183286cb3cd097cd2eded5c",
+      "file": "zepp.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 915
+    },
+    {
+      "id": "611de0ad576014dc3a4542240f509189",
+      "file": "zepp_auth.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 262
+    },
+    {
+      "id": "75a2abce7407ee442bca6ce94723c9df",
+      "file": "zepp_auth.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 114
+    },
+    {
+      "id": "251946c3712d2d7aa9e7872d365ed250",
+      "file": "zepp_auth.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 235
+    },
+    {
+      "id": "3acdee565e7ce824b522369f585e31d4",
+      "file": "zepp_auth.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 156
+    },
+    {
+      "id": "d4bcdef119710663802f585de4f8a378",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 45
+    },
+    {
+      "id": "44af6889516dbc318dee0a0e6e084a41",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 29
+    },
+    {
+      "id": "12d4dbab97bb1cdf9acebd7b36bf04db",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 65
+    },
+    {
+      "id": "21d1f57f4fbd872f71a6865713bfa027",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 81
+    },
+    {
+      "id": "ab45030fbe2fafb436e9a3d4e8aa23af",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 252
+    },
+    {
+      "id": "6a8a946f189c7f79f5bb158cfff9f5cb",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 256
+    },
+    {
+      "id": "97732abd1a953c12ce3410c447c8ff80",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 297
+    },
+    {
+      "id": "e04e38bb019a7a048ecbe2313d97d860",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 293
+    },
+    {
+      "id": "638acb5556ff9356a48b4e97830fb612",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 379
+    },
+    {
+      "id": "22c8e96706d8e0ee9fc282cf5b96a9b0",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 374
+    },
+    {
+      "id": "b457d209588317a8111f3e0425236ebe",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 402
+    },
+    {
+      "id": "79e09fb4143d8586372ecda949bb8009",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 448
+    },
+    {
+      "id": "a2c94777341e869b5838b42e25bf7181",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 522
+    },
+    {
+      "id": "0155677868731620dde5d4062b7eacfd",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 453
+    },
+    {
+      "id": "f7a37e6b10f07f3f703bf0c76142015a",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 472
+    },
+    {
+      "id": "7939df6092d082e555908242c0aaf768",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 555
+    },
+    {
+      "id": "574e67c15c65e4e58be7ee7747f856b6",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 595
+    },
+    {
+      "id": "bc76cad98be53595ba60d4c1ea78c4a6",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 527
+    },
+    {
+      "id": "fe49508d00c0a0812ea1ba2b789e05f8",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 601
+    },
+    {
+      "id": "a64efcd598e94c1a07446dc8eb2e2700",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 606
+    },
+    {
+      "id": "5180bd81bcdad876ae7ed262291e93e8",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 660
+    },
+    {
+      "id": "b78ed15eefa7c80a90763dc15a1402e6",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 683
+    },
+    {
+      "id": "8166ebc929cee172d2927818c7c86564",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 802
+    },
+    {
+      "id": "05a6c3b370af8c83aa3bf22b4049272d",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 687
+    },
+    {
+      "id": "4d67dda4d33569bb33f3178d9de58292",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 806
+    },
+    {
+      "id": "d22d56428a130560c0de103cd51414e9",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 908
+    },
+    {
+      "id": "b005cc228f957e2d79e58c385d22ff68",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 927
+    },
+    {
+      "id": "5cae59c84662601a449b30a9f2fcbb65",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 931
+    },
+    {
+      "id": "8cf4e4208f382aca1b156778341e0568",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 993
+    },
+    {
+      "id": "789ca192215730ccbdf477ac8c63f0ce",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 982
+    },
+    {
+      "id": "1ede251f822503580771375a7aa57e8d",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1004
+    },
+    {
+      "id": "ce52e1a0bd82d8c5438bb322f13fde19",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1016
+    },
+    {
+      "id": "e23585fc19ae642fa75060e3b6e43830",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1055
+    },
+    {
+      "id": "9d801bc5db8c283c2de4f76c28b7cf03",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1041
+    },
+    {
+      "id": "48cd1bfa8132d754852a758c8cd08497",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1066
+    },
+    {
+      "id": "7c8f1a47112cdab8d9ba48d7beb8a207",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1077
+    },
+    {
+      "id": "42e428390ecb289034191169cd8c8277",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1088
+    },
+    {
+      "id": "ad7f58d41ffcff31048ab77150c86416",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1099
+    },
+    {
+      "id": "2c06b9d335307167d22c7eda2208819f",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1110
+    },
+    {
+      "id": "ed97bd8357ba424a4b1d1dd038d0d82b",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1121
+    },
+    {
+      "id": "4b5148dec895fc69942fa0649a5c8cf1",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1158
+    },
+    {
+      "id": "3ba40d0c66ce20663c7bd3063e254376",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1305
+    },
+    {
+      "id": "2871a5e57755017a6b43f6bbfd6bcf4d",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1174
+    },
+    {
+      "id": "76a3d19353d2775d4331b762e3fca21a",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1208
+    },
+    {
+      "id": "22f19a82fd62d2860bf9f5a57aca4b3f",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1324
+    },
+    {
+      "id": "356079003fac69d624cf5267b2a501ef",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1336
+    },
+    {
+      "id": "fa376131e489169653448c6e09ba4dc8",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1396
+    },
+    {
+      "id": "90fba794a5665f0865223006de942f06",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1372
+    },
+    {
+      "id": "95796091cfe41a271823443239da56c4",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1464
+    },
+    {
+      "id": "c313bf6e014405dcb0642c001b333286",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1401
+    },
+    {
+      "id": "ca2b56848e68c231fc662d6dd1596d07",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1505
+    },
+    {
+      "id": "6f797819792d0d672d593c5a59b4f0ff",
+      "file": "zepp_client.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 1562
+    },
+    {
+      "id": "4fcb9bd0da1f71e73fedc4634df2195b",
+      "file": "zepp_hrv.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 208
+    },
+    {
+      "id": "990d15e1091feca6f9a8f0ceff5e23dd",
+      "file": "zepp_hrv.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 121
+    },
+    {
+      "id": "0bee8a2722e3c2925764fd7360cceac4",
+      "file": "zepp_redact.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 368
+    },
+    {
+      "id": "bfeb828344512a55e60b84e5cd23e1d0",
+      "file": "zepp_redact.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 467
+    },
+    {
+      "id": "42302fbbcb9071ae98c113f89b6fa577",
+      "file": "zepp_redact.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 423
+    },
+    {
+      "id": "a0e55608e9c16e3c91669b61e0ab1299",
+      "file": "zepp_redact.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 480
+    },
+    {
+      "id": "00a3b45a2a409705fc16445f01f35015",
+      "file": "zepp_series.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 92
+    },
+    {
+      "id": "39cd54c8b80e72f847e079fcf3a8a83b",
+      "file": "zepp_redact.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 494
+    },
+    {
+      "id": "042719a155125661165c35a4b13c239f",
+      "file": "zepp_series.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 187
+    },
+    {
+      "id": "0b53983754f5d3a356b5d1d760669c9a",
+      "file": "zepp_series.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 155
+    },
+    {
+      "id": "e764a0be3487ad2a8c83e13457375517",
+      "file": "zepp_series.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 198
+    },
+    {
+      "id": "80b3fc0ab35ac4cf6eca36941be23d53",
+      "file": "zepp_series.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 228
+    },
+    {
+      "id": "74ec3ff1186ac32a50930805f97d3744",
+      "file": "zepp_series.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 203
+    },
+    {
+      "id": "6588bc0f9a587bc46b39362898fb9299",
+      "file": "zepp_series.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 279
+    },
+    {
+      "id": "25c2b6dfea639f2d40abed78285d1d20",
+      "file": "zepp_series.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 289
+    },
+    {
+      "id": "9d11301afc4ec7fcc8954758bbac8936",
+      "file": "zepp_web_auth.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 36
+    },
+    {
+      "id": "68e17b0d88566db51bc61a2227f8c20f",
+      "file": "zepp_web_auth.go",
+      "mutator": "expression/errorf-wrap",
+      "line": 42
+    }
+  ]
+}

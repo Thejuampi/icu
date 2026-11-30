@@ -160,12 +160,15 @@ RCs and any manual or agent testing are run only against the local mock (`script
 
 ### Mutation Testing
 
-```bash
-go install github.com/zimmski/go-mutesting/cmd/go-mutesting@latest
-go-mutesting ./...
-```
+Use the same script as CI: `make mutation` or `bash scripts/mutation.sh`. Do not run `zimmski/go-mutesting ./...` or `avito-tech/go-mutesting@latest`.
 
-Run on the functional core (`auth.go`, `urls.go`, `output.go`). Mutation score must not decrease.
+The tool is `github.com/quality-gates/mutago/v2/cmd/mutago` pinned to `v2.10.45` in `scripts/mutation.sh` (never `@latest`). The only enabled operator is `expression/errorf-wrap` (`fmt.Errorf` `%w` → `%v`). Scope is the PR diff (or `MUTATION_FILES`) filtered to high-risk module-root files: `auth.go`, `config_store.go`, `zepp.go`, and `zepp_*.go` excluding `*_test.go`. `tools/mockserver` and `cmd/icu` are not mutated.
+
+The job skips explicitly (exit 0 with a SKIP notice) only when the diff touches neither those high-risk Go files nor the mutation gate files: `scripts/mutago-baseline.json`, `scripts/mutago.yml`, `scripts/mutation.sh`, or a change to the `mutation` job / its `on:` / `concurrency` / `permissions` / `env:` / `defaults:` in `.github/workflows/ci.yml` (a change only to job `ci` does not count). The `mutation` job step that runs `scripts/mutation.sh` pins `MUTAGO_MODULE` and `MUTAGO_VERSION` (`github.com/quality-gates/mutago/v2/cmd/mutago`, `v2.10.45`) so a workflow-level `env:` cannot swap the tool; the script's own defaults must be those same pins. A gate-file diff does not skip: it runs mutago on the high-risk files in the diff, or at least `zepp_series.go`, and fails unless the mutago log contains the exact line `KILLED zepp_series.go:353 (expression/errorf-wrap)`. The committed script must pass `--fail-on-escaped`; `enable_mutators` must be exactly `[expression/errorf-wrap]`; the baseline must not contain that canary mutant; the baseline may grow (new `file:line:mutator` records, or a higher entry count, versus the PR base) only when the same diff also changes high-risk Go.
+
+CI (job `mutation` in `.github/workflows/ci.yml`) runs on `pull_request` and `workflow_dispatch` only, never on `push` to master. It is a separate job from `ci` (the `ci` job keeps its 20 minute timeout and `COVERAGE_FLOOR` of 90%). The mutation job fails on any *new* surviving mutant in scope (`--fail-on-escaped`). Pre-existing `expression/errorf-wrap` escapes are listed in `scripts/mutago-baseline.json`; the known `#60` M1 mutant in `wrapZeppTransport` (`zepp_series.go`, `%w` → `%v`) is not in the baseline and must stay KILLED.
+
+`workflow_dispatch` with `files=zepp_series.go`, or locally `MUTATION_FILES=zepp_series.go bash scripts/mutation.sh`, still re-verifies the canary without using the diff.
 
 ## Code Quality
 

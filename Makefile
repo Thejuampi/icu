@@ -36,14 +36,13 @@ fmt:
 vet:
 	go vet ./...
 
+# Same path as the GitHub Actions `mutation` job (scripts/mutation.sh).
+# Scope: high-risk files in MUTATION_FILES or in the diff against MUTATION_BASE
+# (default origin/master): module-root auth.go, config_store.go, zepp.go, zepp_*.go
+# (not *_test.go). Tool: quality-gates/mutago v2.10.45, expression/errorf-wrap only.
+# On Windows this requires bash (Git for Windows). Not verified on Windows.
 mutation:
-	@echo "Running mutation testing on functional core (auth.go, urls.go, output.go)"
-ifeq ($(OS),Windows_NT)
-	@powershell -NoProfile -Command "$$git = Get-Command git -ErrorAction SilentlyContinue; if (-not $$git) { throw 'git is required for mutation testing on Windows' }; $$gitRoot = Split-Path (Split-Path $$git.Source -Parent) -Parent; $$diffPath = Join-Path $$gitRoot 'usr\\bin'; if (Test-Path $$diffPath) { $$env:PATH = \"$$diffPath;$$env:PATH\" }; go install github.com/avito-tech/go-mutesting/cmd/go-mutesting@latest; go-mutesting auth.go urls.go output.go"
-else
-	@go install github.com/avito-tech/go-mutesting/cmd/go-mutesting@latest
-	@go-mutesting auth.go urls.go output.go
-endif
+	@bash scripts/mutation.sh
 
 ci: fmt lint vet test-cover test-race build
 
