@@ -81,7 +81,7 @@ func TestScanRepoDiffFindsNewLeakyFile(t *testing.T) {
 	repo := t.TempDir()
 	run := func(args ...string) {
 		t.Helper()
-		cmd := exec.Command("git", args...)
+		cmd := exec.CommandContext(t.Context(), "git", args...)
 		cmd.Dir = repo
 		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=synthetic", "GIT_AUTHOR_EMAIL=dev@example.invalid",
 			"GIT_COMMITTER_NAME=synthetic", "GIT_COMMITTER_EMAIL=dev@example.invalid")
@@ -95,13 +95,13 @@ func TestScanRepoDiffFindsNewLeakyFile(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(repo, "docs"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(repo, "docs/ok.md"), []byte("synthetic only\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, "docs/ok.md"), []byte("synthetic only\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	run("add", "docs/ok.md")
 	run("commit", "-q", "-m", "base")
 
-	cmd := exec.Command("git", "rev-parse", "HEAD")
+	cmd := exec.CommandContext(t.Context(), "git", "rev-parse", "HEAD")
 	cmd.Dir = repo
 	out, err := cmd.Output()
 	if err != nil {
@@ -109,7 +109,7 @@ func TestScanRepoDiffFindsNewLeakyFile(t *testing.T) {
 	}
 	base := strings.TrimSpace(string(out))
 
-	if err := os.WriteFile(filepath.Join(repo, "docs/leak.md"), []byte("email me@gmail.com\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(repo, "docs/leak.md"), []byte("email me@gmail.com\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	run("add", "docs/leak.md")
@@ -130,5 +130,36 @@ func TestScanRepoDiffFindsNewLeakyFile(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("findings = %v", findings)
+	}
+}
+
+func TestChangedFilesRejectsInvalidRef(t *testing.T) {
+	t.Parallel()
+
+	_, err := ChangedFiles(t.TempDir(), "--output=/tmp/x")
+	if err == nil {
+		t.Fatal("expected invalid git ref to be rejected")
+	}
+	if !strings.Contains(err.Error(), "invalid git ref") {
+		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestRepoRelativeFileRejectsTraversal(t *testing.T) {
+	t.Parallel()
+
+	repo := t.TempDir()
+	if _, err := repoRelativeFile(repo, "../secret"); err == nil {
+		t.Fatal("expected traversal path to be rejected")
+	}
+	if _, err := repoRelativeFile(repo, "/etc/passwd"); err == nil {
+		t.Fatal("expected absolute path to be rejected")
+	}
+	got, err := repoRelativeFile(repo, "docs/ok.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != filepath.Join(repo, "docs/ok.md") {
+		t.Fatalf("got %s", got)
 	}
 }

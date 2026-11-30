@@ -1,6 +1,7 @@
 package icu
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/constant"
@@ -18,7 +19,7 @@ import (
 // wrapAllowlist is the set of root zepp_*.go fmt.Errorf sites that take an
 // error argument without %w, each with a reason. Keep it empty unless a
 // site truly must not wrap.
-var wrapAllowlist = map[string]string{
+var wrapAllowlist = map[string]string{ //nolint:gochecknoglobals // fixed allowlist of fmt.Errorf sites
 	// none: every error argument in root zepp_*.go must be wrapped with %w
 	// so errors.Is/As keep working (#60 M1).
 }
@@ -94,11 +95,12 @@ func TestZeppErrorfWrapsErrorArguments(t *testing.T) {
 	}
 }
 
-func parseIcuAndZeppFiles(fset *token.FileSet) (all, zeppFiles []*ast.File, err error) {
+func parseIcuAndZeppFiles(fset *token.FileSet) ([]*ast.File, []*ast.File, error) {
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		return nil, nil, err
 	}
+	var all, zeppFiles []*ast.File
 	for _, entry := range entries {
 		name := entry.Name()
 		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
@@ -114,7 +116,7 @@ func parseIcuAndZeppFiles(fset *token.FileSet) (all, zeppFiles []*ast.File, err 
 		}
 	}
 	if len(zeppFiles) == 0 {
-		return nil, nil, fmt.Errorf("no root zepp_*.go files found")
+		return nil, nil, errors.New("no root zepp_*.go files found")
 	}
 
 	return all, zeppFiles, nil

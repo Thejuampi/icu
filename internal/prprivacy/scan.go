@@ -43,6 +43,7 @@ func InScope(path string) bool {
 	}
 }
 
+//nolint:gochecknoglobals // compiled once; allowlists are fixed tables
 var (
 	emailRE  = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}`)
 	userIDRE = regexp.MustCompile(`(?i)(?:^|[^A-Za-z])(?:user[_-]?id|device[_-]?id)\s*[=:]\s*["']?([A-Za-z0-9@._:\-]{3,})`)
@@ -50,11 +51,15 @@ var (
 	// Real-looking health JSON objects: a timestamp before 2030 plus a
 	// heart-rate, sleep, or weight field. Synthetic fixtures use 2030+
 	// epoch milliseconds (1893456000000 and later).
-	healthRE        = regexp.MustCompile(`(?is)"(?:timestamp|startTime|date)"\s*:\s*"?(20[12][0-9][^"{},]*|[0-9]{13})"?[^}]{0,400}"(?:bpm|heartRate|hr|weight|kg|sleep(?:Score|State|Type)?|stage)"\s*:`)
-	synthEpochMinMs = int64(1893456000000)
+	healthRE = regexp.MustCompile(`(?is)"(?:timestamp|startTime|date)"\s*:\s*"?(20[12][0-9][^"{},]*|[0-9]{13})"?[^}]{0,400}"(?:bpm|heartRate|hr|weight|kg|sleep(?:Score|State|Type)?|stage)"\s*:`)
 )
 
+// synthEpochMinMs is 2030-01-01 UTC, the floor for synthetic fixture timestamps.
+const synthEpochMinMs int64 = 1893456000000
+
 // allowedEmailSuffixes are reserved / documentation domains.
+//
+//nolint:gochecknoglobals // fixed reserved-domain table
 var allowedEmailSuffixes = []string{
 	".invalid",
 	".example",
@@ -69,6 +74,8 @@ var allowedEmailSuffixes = []string{
 }
 
 // allowedIDPrefixes are obviously synthetic identifiers.
+//
+//nolint:gochecknoglobals // fixed synthetic-id prefix table
 var allowedIDPrefixes = []string{
 	"syn-",
 	"synth-",
@@ -117,7 +124,7 @@ func ScanFile(path, body string) []Finding {
 				findings = append(findings, Finding{Path: path, Line: n, Kind: "id", Snippet: clip(m[0])})
 			}
 		}
-		if m := longIDRE.FindStringSubmatch(line); m != nil && !isSyntheticEpoch(m[2]) {
+		if m := longIDRE.FindStringSubmatch(line); len(m) > 2 && !isSyntheticEpoch(m[2]) {
 			findings = append(findings, Finding{Path: path, Line: n, Kind: "long-id", Snippet: clip(m[2])})
 		}
 	}
@@ -170,10 +177,12 @@ func isSyntheticEpoch(digits string) bool {
 	return false
 }
 
+const snippetClipLen = 80
+
 func clip(s string) string {
 	s = strings.TrimSpace(s)
-	if len(s) > 80 {
-		return s[:80] + "…"
+	if len(s) > snippetClipLen {
+		return s[:snippetClipLen] + "…"
 	}
 
 	return s

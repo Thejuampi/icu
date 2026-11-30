@@ -484,26 +484,26 @@ func urlsInText(msg string) []string {
 	}
 }
 
-func nextURL(msg string, from int) (start, end int, ok bool) {
+func nextURL(msg string, from int) (int, int, bool) {
 	idx := strings.Index(msg[from:], "://")
 	if idx < 0 {
 		return 0, 0, false
 	}
 	colon := from + idx
-	s := colon
-	for s > from && isURLSchemeByte(msg[s-1]) {
-		s--
+	schemeStart := colon
+	for schemeStart > from && isURLSchemeByte(msg[schemeStart-1]) {
+		schemeStart--
 	}
-	if s == colon || !isLetterByte(msg[s]) {
+	if schemeStart == colon || !isLetterByte(msg[schemeStart]) {
 		return nextURL(msg, colon+3)
 	}
-	e := colon + 3
-	for e < len(msg) && !isURLStopByte(msg[e]) {
-		e++
+	end := colon + 3
+	for end < len(msg) && !isURLStopByte(msg[end]) {
+		end++
 	}
-	trimmed := trimURLPunct(msg[s:e])
+	trimmed := trimURLPunct(msg[schemeStart:end])
 
-	return s, s + len(trimmed), true
+	return schemeStart, schemeStart + len(trimmed), true
 }
 
 func isURLSchemeByte(c byte) bool {
@@ -524,7 +524,7 @@ func isURLStopByte(c byte) bool {
 }
 
 func trimURLPunct(raw string) string {
-	for len(raw) > 0 {
+	for raw != "" {
 		c := raw[len(raw)-1]
 		switch c {
 		case '.', ',', ';', ')', ']', '}', '"', '\'', ':':

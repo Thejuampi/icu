@@ -90,7 +90,8 @@ func TestWrapZeppTransportErrorOmitsSentinelPII(t *testing.T) {
 			msg := err.Error()
 			blocked := append([]string{}, sentinels...)
 			blocked = append(blocked, rawURL, upperURL, tc.userID, token)
-			if uerr, ok := tc.inner.(*url.Error); ok {
+			var uerr *url.Error
+			if errors.As(tc.inner, &uerr) {
 				blocked = append(blocked, uerr.URL)
 			}
 			for _, sentinel := range blocked {

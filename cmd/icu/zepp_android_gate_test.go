@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/build"
@@ -17,7 +18,7 @@ import (
 // androidLoginFuncs are the functions that perform the Android Zepp login
 // (com.huami.midong). Production code may call them only from the allowlisted
 // wrappers that sit behind --android-unsafe.
-var androidLoginFuncs = map[string]bool{
+var androidLoginFuncs = map[string]bool{ //nolint:gochecknoglobals // fixed table of Android login symbols
 	"ZeppLogin":           true,
 	"ZeppLoginWithURLs":   true,
 	"ZeppLoginSession":    true,
@@ -27,7 +28,7 @@ var androidLoginFuncs = map[string]bool{
 
 // allowedAndroidCallers lists production functions that may call an Android
 // login function, and which callees they may call. Tests are ignored.
-var allowedAndroidCallers = map[string]map[string]bool{
+var allowedAndroidCallers = map[string]map[string]bool{ //nolint:gochecknoglobals // fixed table of gated callers
 	"github.com/Thejuampi/icu.ZeppLogin": {
 		"ZeppLoginWithURLs": true,
 	},
@@ -163,11 +164,11 @@ func authenticateZeppLoginOnlyWhenAndroid(files map[string]*ast.File, info *type
 		}
 	}
 	if fn == nil || fn.Body == nil {
-		return fmt.Errorf("authenticateZeppLogin is missing")
+		return errors.New("authenticateZeppLogin is missing")
 	}
 	androidObj := paramObject(fn, "android", info)
 	if androidObj == nil {
-		return fmt.Errorf("authenticateZeppLogin is missing an android parameter")
+		return errors.New("authenticateZeppLogin is missing an android parameter")
 	}
 
 	var unguarded []string
@@ -267,7 +268,7 @@ func authenticateZeppLoginOnlyWhenAndroid(files map[string]*ast.File, info *type
 	}
 	visit(fn.Body, false)
 	if !found {
-		return fmt.Errorf("authenticateZeppLogin does not call zeppLogin")
+		return errors.New("authenticateZeppLogin does not call zeppLogin")
 	}
 	if len(unguarded) > 0 {
 		return fmt.Errorf("authenticateZeppLogin calls zeppLogin outside if android: %s", strings.Join(unguarded, ", "))
