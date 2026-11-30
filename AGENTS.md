@@ -170,6 +170,15 @@ CI (job `mutation` in `.github/workflows/ci.yml`) runs on `pull_request` and `wo
 
 `workflow_dispatch` with `files=zepp_series.go`, or locally `MUTATION_FILES=zepp_series.go bash scripts/mutation.sh`, still re-verifies the canary without using the diff.
 
+### Zepp regression checks
+
+These tests fail if previously fixed Zepp bugs return. They do not change CLI behavior.
+
+- Android login gate: `TestAndroidLoginOnlyReachableThroughUnsafeGate` in `cmd/icu` lists production call sites of `ZeppLogin` / `ZeppLoginSession` / `zeppLogin` and allows only the `--android-unsafe` path. Frozen behavioral tests: `TestZeppLoginDefaultUsesWebEndpoints`, `TestZeppTokenDefaultUsesWebEndpoints`, `TestZeppAuthHitsCountsAndroidAndWeb` (`GET /_mock/zepp-auth-hits`), and `TestZeppClientUnauthorizedDoesNotRelogin` (a data 401 must not hit login endpoints).
+- Error wrapping: `TestZeppErrorfWrapsErrorArguments` requires `%w` on every `fmt.Errorf` in root `zepp_*.go` that receives an `error`. The allowlist in that file must stay empty unless a site has a written reason.
+- Transport PII: `TestWrapZeppTransportErrorOmitsSentinelPII` checks `Error()` against sentinel user id, device id, tokens and a raw URL with query.
+- PR privacy: `internal/prprivacy` scans only added or modified docs, `.agents/skills`, CHANGELOG and testdata/fixtures versus `PRIVACY_DIFF_BASE` (default `origin/master`). It does not rewrite history and does not fail on untouched historical files. Mark a line `synthetic` or a file `prprivacy:allow` to skip a false positive; reserved domains (`example.invalid`, `example.com`, …) and prefixes (`SYN-`, `mock-`, `fixture-`, `sentinel-`) are allowed.
+
 ## Code Quality
 
 - `gofumpt -w .` before committing (enforced by golangci-lint).

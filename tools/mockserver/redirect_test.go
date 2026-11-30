@@ -324,6 +324,9 @@ func TestRunRedirectSink(t *testing.T) {
 	}
 }
 
+// TestZeppAuthHitsCountsAndroidAndWeb freezes GET /_mock/zepp-auth-hits:
+// a web login must not increment Android counters, and an Android login
+// must not increment the web counters.
 func TestZeppAuthHitsCountsAndroidAndWeb(t *testing.T) {
 	t.Parallel()
 
