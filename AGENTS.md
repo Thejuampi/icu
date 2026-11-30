@@ -160,12 +160,13 @@ RCs and any manual or agent testing are run only against the local mock (`script
 
 ### Mutation Testing
 
-```bash
-go install github.com/zimmski/go-mutesting/cmd/go-mutesting@latest
-go-mutesting ./...
-```
+Use the same script as CI: `make mutation` or `bash scripts/mutation.sh`. Do not run `zimmski/go-mutesting ./...` or `avito-tech/go-mutesting@latest`.
 
-Run on the functional core (`auth.go`, `urls.go`, `output.go`). Mutation score must not decrease.
+The tool is `github.com/quality-gates/mutago/v2/cmd/mutago` pinned to `v2.10.45` in `scripts/mutation.sh` (never `@latest`). The only enabled operator is `expression/errorf-wrap` (`fmt.Errorf` `%w` → `%v`). Scope is the PR diff (or `MUTATION_FILES`) filtered to high-risk module-root files: `auth.go`, `config_store.go`, `zepp.go`, and `zepp_*.go` excluding `*_test.go`. `tools/mockserver` and `cmd/icu` are not mutated. If the diff touches none of those files, the job skips explicitly (exit 0 with a SKIP notice), it does not fail and it does not report a mutation score.
+
+CI (job `mutation` in `.github/workflows/ci.yml`) runs on `pull_request` and `workflow_dispatch` only, never on `push` to master. It is a separate job from `ci` (the `ci` job keeps its 20 minute timeout and `COVERAGE_FLOOR` of 90%). The mutation job fails on any *new* surviving mutant in scope (`--fail-on-escaped`). Pre-existing `expression/errorf-wrap` escapes are listed in `scripts/mutago-baseline.json` with a justification in the script; the known `#60` M1 mutant in `wrapZeppTransport` (`zepp_series.go`, `%w` → `%v`) is not in the baseline and must stay KILLED.
+
+To re-verify that mutant when a PR does not touch high-risk files (the PR job will skip): `workflow_dispatch` with `files=zepp_series.go`, or locally `MUTATION_FILES=zepp_series.go bash scripts/mutation.sh`.
 
 ## Code Quality
 

@@ -40,3 +40,11 @@ power-fill-*.png
 /icu.exe
 /tools/mockserver/mockserver
 /cmd/icu/icu
+
+# mutago local artifacts (the committed baseline is scripts/mutago-baseline.json)
+/mutago-baseline.json
+/mutago-summary.json
+/mutago-agentic.json
+/mutago-gitlab.json
+/mutago-report.html
+/report.json

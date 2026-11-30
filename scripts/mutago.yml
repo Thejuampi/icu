@@ -1,0 +1,8 @@
+# Allowlist for CI mutation testing (scripts/mutation.sh).
+# Only expression/errorf-wrap is enabled: it is the operator that emits the
+# known #60 M1 mutant (fmt.Errorf %w → %v, which breaks errors.Is).
+# Other mutators are excluded because a full pass on zepp_series.go alone is
+# 326 mutants, and neither avito-tech/go-mutesting v2.3.1 nor gremlins v0.6.0
+# emits this operator. See AGENTS.md and the CI mutation job comments.
+enable_mutators:
+  - expression/errorf-wrap
