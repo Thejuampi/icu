@@ -917,30 +917,49 @@ the raw components.
   Example: `icu zepp workouts --sport walking --oldest 2026-05-01 --newest 2026-05-31`
 
 - `workout`
-  Invocation: `icu zepp workout [--sport NAME] [--source SOURCE] [--hr-series json|csv] TRACKID`
+  Invocation: `icu zepp workout [--sport NAME] [--source SOURCE] [--hr-series json|csv] [--fit PATH] TRACKID`
   Notes: Calls `/v1/sport/run/detail.json` for every sport (other segments
   404) with `trackid`, `userid` and the workout's own `source` from the
   history summary. Without `--source` the CLI looks the source up in
   `/v1/sport/run/history.json`. An empty `--source` is an error. Form from amazfit-mcp and the Mi Fit and
   Zepp workout exporter; the earlier per-sport path with a made-up
   `source` returned an empty detail. An empty detail is reported as an
-  error naming the trackid and source. The delta-encoded series shape is
-  unverified.
+  error naming the trackid and source.
   `distance` may arrive as a JSON number or a string: a numeric string is
   read as the number; an empty or whitespace-only string is unknown (0);
-  a non-numeric string is an error that names `data.distance` (the raw
-  value is not printed). There is no evidence that this field is a series
+  a non-numeric or negative value is an error that names `data.distance`
+  (the raw value is not printed). There is no evidence that this field is a series
   or array, so those forms are treated as non-numeric.
   `hrSamples` is the per-second heart rate from the detail `heart_rate`
   field, read the way the public Mi Fit and Zepp workout exporter reads it:
   `dt,dhr;dt,dhr;...`, both deltas from the previous pair, the first pair
   absolute, an empty `dt` meaning 1 s. Each sample has `offsetSec` (from the
   start), `epochSec` (start + offset; start is `startTime` when present,
-  else the trackid) and `bpm`. A malformed pair is an error naming its
-  position. `--hr-series json` prints only the samples as a JSON array
-  (`[]` when there are none); `--hr-series csv` prints
-  `offset_sec,epoch_sec,bpm` rows. Nothing is uploaded anywhere.
+  else the trackid) and `bpm`. Errors that name the pair position: a
+  malformed pair; a time delta that takes the offset past 48 h (172800 s,
+  which also rules out offset/epoch overflow); a sample outside the valid
+  range 20-250 bpm. The series is capped at 86400 samples (24 h at 1 Hz);
+  a longer series is an error. `--hr-series json` prints only the samples
+  as a JSON array (`[]` when there are none); `--hr-series csv` prints
+  `offset_sec,epoch_sec,bpm` rows.
+  `--fit PATH` writes the samples as a FIT activity file: file_id (type
+  activity), a timer start event, one record per sample (timestamp,
+  heart_rate), a timer stop event, one lap, one session and one activity
+  message; FIT 1.0 header with header CRC and file CRC; timestamps are FIT
+  epoch seconds (UTC, since 1989-12-31T00:00:00Z). The start is the series
+  base (first sample time minus its offset) and the end the last sample;
+  elapsed and timer time are end minus start (the detail carries no pause
+  data). Sport comes from the history `type` (the real detail has none):
+  10 (stationary bike) is cycling / indoor_cycling, every other value is
+  generic / generic; if the type lookup fails the file is still written as
+  generic with a note on stderr. A workout without HR samples is an error
+  and writes no file. An existing file is never overwritten; the file is
+  created with mode 0600. The command prints a JSON summary (path, sport,
+  records, start, elapsed, average and max HR, bytes). `--fit` cannot be
+  combined with `--hr-series`. Nothing is uploaded anywhere: upload the file
+  to intervals.icu yourself.
   Example: `icu zepp workout --hr-series csv TRACKID`
+  Example: `icu zepp workout --fit ride.fit TRACKID`
 
 Note: no electrocardiogram (ECG/EKG) series exists in the CLI and the US
 backend does not support it — ECG is not available for US accounts.

@@ -62,13 +62,30 @@ func (d *zeppDistance) UnmarshalJSON(b []byte) error {
 		return fmt.Errorf("%w: got a non-numeric value (%d chars)", ErrZeppWorkoutDistance, len(text))
 	}
 
+	if v < 0 {
+		return fmt.Errorf("%w: got a negative value", ErrZeppWorkoutDistance)
+	}
+
 	*d = zeppDistance(math.Round(v))
 
 	return nil
 }
 
-// zeppMaxHRSamples caps the decoded series (24 h at 1 Hz).
-const zeppMaxHRSamples = 86400
+const (
+	// zeppMaxHRSamples caps the decoded series (24 h at 1 Hz).
+	zeppMaxHRSamples = 86400
+	// zeppMaxWorkoutOffsetSec caps the cumulative time offset of the
+	// series (48 h); a time delta past it is rejected, which also keeps
+	// start+offset from overflowing.
+	zeppMaxWorkoutOffsetSec = 2 * 86400
+	// ZeppMinValidBPM and ZeppMaxValidBPM bound a decoded heart-rate
+	// sample; a sample outside [20, 250] bpm is rejected.
+	ZeppMinValidBPM = 20
+	ZeppMaxValidBPM = 250
+	// zeppMaxStartSec keeps start+offset far from int64 overflow (year
+	// 9999 in UNIX seconds).
+	zeppMaxStartSec = int64(253402300799)
+)
 
 // parseZeppHeartRate decodes the detail `heart_rate` series used by the
 // public Zepp workout exporters: "dt,dhr;dt,dhr;..." where both values are
@@ -78,6 +95,10 @@ func parseZeppHeartRate(series string, start int64) ([]ZeppHRSample, error) {
 	series = strings.TrimSpace(series)
 	if series == "" {
 		return nil, nil
+	}
+
+	if start < 0 || start > zeppMaxStartSec {
+		return nil, fmt.Errorf("%w: workout start is out of range", ErrZeppWorkoutHeartRate)
 	}
 
 	var (
@@ -107,6 +128,10 @@ func parseZeppHeartRate(series string, start int64) ([]ZeppHRSample, error) {
 			dt = v
 		}
 
+		if dt > zeppMaxWorkoutOffsetSec-offset {
+			return nil, fmt.Errorf("%w: pair %d time delta runs past %d s", ErrZeppWorkoutHeartRate, index+1, zeppMaxWorkoutOffsetSec)
+		}
+
 		dhr, err := strconv.Atoi(strings.TrimSpace(hrText))
 		if err != nil {
 			return nil, fmt.Errorf("%w: pair %d has a bad heart-rate delta", ErrZeppWorkoutHeartRate, index+1)
@@ -114,6 +139,10 @@ func parseZeppHeartRate(series string, start int64) ([]ZeppHRSample, error) {
 
 		offset += dt
 		bpm += dhr
+
+		if bpm < ZeppMinValidBPM || bpm > ZeppMaxValidBPM {
+			return nil, fmt.Errorf("%w: pair %d gives %d bpm, outside %d-%d", ErrZeppWorkoutHeartRate, index+1, bpm, ZeppMinValidBPM, ZeppMaxValidBPM)
+		}
 
 		if len(out) >= zeppMaxHRSamples {
 			return nil, fmt.Errorf("%w: more than %d samples", ErrZeppWorkoutHeartRate, zeppMaxHRSamples)

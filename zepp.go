@@ -265,12 +265,14 @@ type WorkoutDetail struct {
 
 // SportTypeName maps Zepp/Amazfit sport type integers to human-readable names.
 // Source: reverse-engineered from huami-token and the Zepp app.
+// Only 10 = stationary_bike is confirmed against real data (19 Zepp /
+// intervals.icu pairs); the other values are unverified.
 // Not exhaustive; falls back to "unknown" for unmapped values.
 func SportTypeName(t int) string {
 	sportNames := map[int]string{
 		1: "running", 2: "walking", 3: "cycling", 4: "hiking",
 		5: "swimming_pool", 6: "open_water_swim", 7: "elliptical", 8: "rowing",
-		9: "climbing", 10: "treadmill", 11: "strength_training", 12: "yoga",
+		9: "climbing", 10: "stationary_bike", 11: "strength_training", 12: "yoga",
 		13: "pilates", 14: "indoor_cycling", 15: "basketball", 16: "football",
 		17: "tennis", 18: "badminton", 19: "table_tennis", 20: "golf",
 		21: "skiing", 22: "snowboarding", 23: "jump_rope", 24: "dance",

@@ -497,9 +497,10 @@ func zeppWorkoutsCommand() *Command {
 func zeppWorkoutCommand() *Command {
 	return &Command{
 		Name:  "",
-		Usage: "zepp workout [--sport NAME] [--source SOURCE] [--hr-series json|csv] <id>",
+		Usage: "zepp workout [--sport NAME] [--source SOURCE] [--hr-series json|csv] [--fit PATH] <id>",
 		Description: "Fetch a single workout detail (HR, pace, altitude series). Default sport=run. Without --source the history source is looked up. " +
-			"--hr-series prints only the per-second heart-rate samples (offsetSec, epochSec, bpm) as JSON or CSV.",
+			"--hr-series prints only the per-second heart-rate samples (offsetSec, epochSec, bpm) as JSON or CSV. " +
+			"--fit writes those samples as a FIT activity file (never overwrites; uploads nothing) and prints a JSON summary.",
 		Run: func(args []string, flags map[string]string, _ *icu.Client, stdout, stderr io.Writer) error {
 			sport := icu.StringFlag(flags, "sport", "run")
 
@@ -514,6 +515,15 @@ func zeppWorkoutCommand() *Command {
 
 			if err := rejectEmptyFlag(flags, zeppHRSeriesFlag); err != nil {
 				return err
+			}
+
+			if err := rejectEmptyFlag(flags, zeppFITFlag); err != nil {
+				return err
+			}
+
+			fitPath := icu.StringFlag(flags, zeppFITFlag, "")
+			if fitPath != "" && icu.StringFlag(flags, zeppHRSeriesFlag, "") != "" {
+				return fmt.Errorf("%w: --%s and --%s cannot be combined", errInvalidValue, zeppFITFlag, zeppHRSeriesFlag)
 			}
 
 			hrFormat := icu.StringFlag(flags, zeppHRSeriesFlag, "")
@@ -539,6 +549,10 @@ func zeppWorkoutCommand() *Command {
 
 				if hrFormat != "" {
 					return writeZeppHRSeries(stdout, stderr, hrFormat, detail.HRSamples)
+				}
+
+				if fitPath != "" {
+					return writeZeppWorkoutFIT(ctx, client, stdout, stderr, fitPath, &detail)
 				}
 
 				return writeJSON(stdout, detail)

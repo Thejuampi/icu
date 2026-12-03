@@ -764,8 +764,20 @@ decoded typed form so downstream code can do whichever is convenient:
   `StepSeries` are decoded from Zepp's delta-encoded 2-byte shorts back into
   absolute values. The first short is absolute, each subsequent short is the
   signed delta from the previous one. The cumulative sum reconstructs the
-  absolute series. The detail response shape is unverified; an empty detail is
-  returned as an error naming the trackid and source.
+  absolute series. An empty detail is returned as an error naming the trackid
+  and source.
+- `WorkoutDetail.HRSamples` (`[]ZeppHRSample`: `OffsetSec`, `EpochSec`,
+  `BPM`) is the per-second heart rate decoded from the detail `heart_rate`
+  field (`dt,dhr;...` deltas, first pair absolute, empty `dt` = 1 s). A
+  malformed pair, an offset past 48 h, or a sample outside 20-250 bpm
+  (`ZeppMinValidBPM` / `ZeppMaxValidBPM`) is `ErrZeppWorkoutHeartRate`; the
+  series is capped at 86400 samples.
+- `EncodeZeppWorkoutFIT(&detail)` encodes `HRSamples` as a FIT activity
+  (file_id, events, records, lap, session, activity; header and file CRC)
+  and returns the bytes plus a `FITSummary`. `ZeppFITSport` maps sportType
+  10 to cycling / indoor_cycling and everything else to generic. An empty
+  series is `ErrZeppFITNoSamples`. `(*ZeppClient).WorkoutSportType` reads a
+  workout's sportType from the history (the detail has none).
 
 ### V2 wellness events
 
