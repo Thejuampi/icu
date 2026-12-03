@@ -30,7 +30,7 @@ func newWorkoutHRMock() *zeppMockServer {
 	})
 }
 
-func runZeppWorkoutCLI(t *testing.T, flags map[string]string) (string, string, error) {
+func runZeppWorkoutCLI(t *testing.T, flags map[string]string) (string, error) {
 	t.Helper()
 
 	registry := NewCommandRegistry()
@@ -40,7 +40,7 @@ func runZeppWorkoutCLI(t *testing.T, flags map[string]string) (string, string, e
 	var stdout, stderr bytes.Buffer
 	err := cmd.Run([]string{"4242"}, flags, nil, &stdout, &stderr)
 
-	return stdout.String(), stderr.String(), err
+	return stdout.String(), err
 }
 
 func TestZeppWorkoutHRSeriesJSONAndCSV(t *testing.T) {
@@ -49,7 +49,7 @@ func TestZeppWorkoutHRSeriesJSONAndCSV(t *testing.T) {
 	defer srv.Close()
 	t.Setenv("ZEPP_BASE_URL", srv.URL())
 
-	out, _, err := runZeppWorkoutCLI(t, map[string]string{zeppHRSeriesFlag: "json"})
+	out, err := runZeppWorkoutCLI(t, map[string]string{zeppHRSeriesFlag: "json"})
 	if err != nil {
 		t.Fatalf("json: %v", err)
 	}
@@ -59,12 +59,12 @@ func TestZeppWorkoutHRSeriesJSONAndCSV(t *testing.T) {
 		t.Fatalf("json samples = %+v (err %v) from %q", samples, err, out)
 	}
 
-	out, _, err = runZeppWorkoutCLI(t, map[string]string{zeppHRSeriesFlag: "csv"})
+	out, err = runZeppWorkoutCLI(t, map[string]string{zeppHRSeriesFlag: "csv"})
 	if want := "offset_sec,epoch_sec,bpm\n0,4242,95\n1,4243,96\n3,4245,95\n"; err != nil || out != want {
 		t.Fatalf("csv = %q (err %v), want %q", out, err, want)
 	}
 
-	out, _, err = runZeppWorkoutCLI(t, map[string]string{})
+	out, err = runZeppWorkoutCLI(t, map[string]string{})
 	if err != nil || !strings.Contains(out, `"hrSamples"`) {
 		t.Fatalf("detail = %q (err %v), want hrSamples", out, err)
 	}
@@ -89,11 +89,11 @@ func TestZeppWorkoutHRSeriesEmptyPrintsNote(t *testing.T) {
 func TestZeppWorkoutHRSeriesRejectsBadFormat(t *testing.T) {
 	withZeppTestEnv(t)
 
-	if _, _, err := runZeppWorkoutCLI(t, map[string]string{zeppHRSeriesFlag: "xml"}); !errors.Is(err, errInvalidValue) {
+	if _, err := runZeppWorkoutCLI(t, map[string]string{zeppHRSeriesFlag: "xml"}); !errors.Is(err, errInvalidValue) {
 		t.Fatalf("xml err = %v, want errInvalidValue", err)
 	}
 
-	if _, _, err := runZeppWorkoutCLI(t, map[string]string{zeppHRSeriesFlag: " "}); !errors.Is(err, errMissingRequired) {
+	if _, err := runZeppWorkoutCLI(t, map[string]string{zeppHRSeriesFlag: " "}); !errors.Is(err, errMissingRequired) {
 		t.Fatalf("blank err = %v, want errMissingRequired", err)
 	}
 }
