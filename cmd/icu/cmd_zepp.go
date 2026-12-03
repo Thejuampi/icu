@@ -496,9 +496,10 @@ func zeppWorkoutsCommand() *Command {
 
 func zeppWorkoutCommand() *Command {
 	return &Command{
-		Name:        "",
-		Usage:       "zepp workout [--sport NAME] [--source SOURCE] <id>",
-		Description: "Fetch a single workout detail (HR, pace, altitude series). Default sport=run. Without --source the history source is looked up.",
+		Name:  "",
+		Usage: "zepp workout [--sport NAME] [--source SOURCE] [--hr-series json|csv] <id>",
+		Description: "Fetch a single workout detail (HR, pace, altitude series). Default sport=run. Without --source the history source is looked up. " +
+			"--hr-series prints only the per-second heart-rate samples (offsetSec, epochSec, bpm) as JSON or CSV.",
 		Run: func(args []string, flags map[string]string, _ *icu.Client, stdout, stderr io.Writer) error {
 			sport := icu.StringFlag(flags, "sport", "run")
 
@@ -509,6 +510,15 @@ func zeppWorkoutCommand() *Command {
 			trackID := args[0]
 			if err := rejectEmptyFlag(flags, "source"); err != nil {
 				return err
+			}
+
+			if err := rejectEmptyFlag(flags, zeppHRSeriesFlag); err != nil {
+				return err
+			}
+
+			hrFormat := icu.StringFlag(flags, zeppHRSeriesFlag, "")
+			if hrFormat != "" && hrFormat != zeppHRSeriesJSON && hrFormat != zeppHRSeriesCSV {
+				return fmt.Errorf("%w: --%s must be json or csv", errInvalidValue, zeppHRSeriesFlag)
 			}
 
 			return runZeppWithClient(func(ctx context.Context, client *icu.ZeppClient) error {
@@ -525,6 +535,10 @@ func zeppWorkoutCommand() *Command {
 
 				if err != nil {
 					return fmt.Errorf("fetch workout detail: %w", err)
+				}
+
+				if hrFormat != "" {
+					return writeZeppHRSeries(stdout, stderr, hrFormat, detail.HRSamples)
 				}
 
 				return writeJSON(stdout, detail)
@@ -908,6 +922,43 @@ func writeZeppRaw(stdout io.Writer, raw []byte) error {
 
 	if _, err := stdout.Write(append(redacted, '\n')); err != nil {
 		return fmt.Errorf("write raw: %w", err)
+	}
+
+	return nil
+}
+
+const (
+	zeppHRSeriesFlag = "hr-series"
+	zeppHRSeriesJSON = "json"
+	zeppHRSeriesCSV  = "csv"
+)
+
+// writeZeppHRSeries prints a workout's per-second HR samples as JSON (an
+// array, [] when there are none) or CSV with an offset_sec,epoch_sec,bpm
+// header. An empty series also prints a note on stderr.
+func writeZeppHRSeries(stdout, stderr io.Writer, format string, samples []icu.ZeppHRSample) error {
+	if len(samples) == 0 {
+		fmt.Fprintln(stderr, "Note: the workout detail has no heart_rate samples.")
+	}
+
+	if format == zeppHRSeriesJSON {
+		if samples == nil {
+			samples = []icu.ZeppHRSample{}
+		}
+
+		return writeJSON(stdout, samples)
+	}
+
+	var b strings.Builder
+
+	b.WriteString("offset_sec,epoch_sec,bpm\n")
+
+	for _, sample := range samples {
+		fmt.Fprintf(&b, "%d,%d,%d\n", sample.OffsetSec, sample.EpochSec, sample.BPM)
+	}
+
+	if _, err := io.WriteString(stdout, b.String()); err != nil {
+		return fmt.Errorf("write hr series: %w", err)
 	}
 
 	return nil

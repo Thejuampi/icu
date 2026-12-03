@@ -777,7 +777,7 @@ func (c *ZeppClient) WorkoutWithSource(ctx context.Context, trackID, source stri
 			StartTime   int64             `json:"startTime"`
 			EndTime     int64             `json:"endTime"`
 			Duration    int               `json:"duration"`
-			Distance    int               `json:"distance"`
+			Distance    zeppDistance      `json:"distance"`
 			Calories    int               `json:"calories"`
 			AvgHR       int               `json:"avgHR"`
 			MaxHR       int               `json:"maxHR"`
@@ -795,6 +795,7 @@ func (c *ZeppClient) WorkoutWithSource(ctx context.Context, trackID, source stri
 			AltDelta    string            `json:"altitude_split"`
 			PowerDelta  string            `json:"power_split"`
 			StepDelta   string            `json:"step_split"`
+			HeartRate   string            `json:"heart_rate"`
 		} `json:"data"`
 	}
 
@@ -819,7 +820,7 @@ func (c *ZeppClient) WorkoutWithSource(ctx context.Context, trackID, source stri
 		StartTime:   workoutData.StartTime,
 		EndTime:     workoutData.EndTime,
 		Duration:    workoutData.Duration,
-		Distance:    workoutData.Distance,
+		Distance:    int(workoutData.Distance),
 		Calories:    workoutData.Calories,
 		AvgHR:       workoutData.AvgHR,
 		MaxHR:       workoutData.MaxHR,
@@ -836,6 +837,20 @@ func (c *ZeppClient) WorkoutWithSource(ctx context.Context, trackID, source stri
 
 	if decoded, err := decodeDeltaEncodedShorts(workoutData.HRDelta); err == nil {
 		detail.HRSeries = decoded
+	}
+
+	if workoutData.HeartRate != "" {
+		start := workoutData.StartTime
+		if start <= 0 {
+			start, _ = strconv.ParseInt(string(workoutData.TrackID), 10, 64)
+		}
+
+		samples, err := parseZeppHeartRate(workoutData.HeartRate, start)
+		if err != nil {
+			return WorkoutDetail{}, fmt.Errorf("trackid %s: %w", trackID, err)
+		}
+
+		detail.HRSamples = samples
 	}
 
 	if decoded, err := decodeDeltaEncodedShorts(workoutData.PaceDelta); err == nil {
