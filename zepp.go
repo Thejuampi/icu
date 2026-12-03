@@ -254,10 +254,13 @@ type WorkoutDetail struct {
 	Descent     int    `json:"descent,omitempty"`
 	Steps       int    `json:"steps,omitempty"`
 	HRSeries    []int  `json:"hrSeries,omitempty"`
-	PaceSeries  []int  `json:"paceSeries,omitempty"`
-	AltSeries   []int  `json:"altitudeSeries,omitempty"`
-	PowerSeries []int  `json:"powerSeries,omitempty"`
-	StepSeries  []int  `json:"stepSeries,omitempty"`
+	// HRSamples is the per-second heart-rate series from the detail
+	// `heart_rate` field, with offsets and UNIX times.
+	HRSamples   []ZeppHRSample `json:"hrSamples,omitempty"`
+	PaceSeries  []int          `json:"paceSeries,omitempty"`
+	AltSeries   []int          `json:"altitudeSeries,omitempty"`
+	PowerSeries []int          `json:"powerSeries,omitempty"`
+	StepSeries  []int          `json:"stepSeries,omitempty"`
 }
 
 // SportTypeName maps Zepp/Amazfit sport type integers to human-readable names.
