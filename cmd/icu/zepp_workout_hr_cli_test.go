@@ -72,7 +72,7 @@ func TestZeppWorkoutHRSeriesJSONAndCSV(t *testing.T) {
 
 func TestZeppWorkoutHRSeriesEmptyPrintsNote(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if err := writeZeppHRSeries(&stdout, &stderr, zeppHRSeriesJSON, nil); err != nil {
+	if err := writeZeppHRSeries(&stdout, &stderr, zeppHRSeriesJSON, nil, 0); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 
@@ -81,7 +81,7 @@ func TestZeppWorkoutHRSeriesEmptyPrintsNote(t *testing.T) {
 	}
 
 	stdout.Reset()
-	if err := writeZeppHRSeries(&stdout, &stderr, zeppHRSeriesCSV, nil); err != nil || stdout.String() != "offset_sec,epoch_sec,bpm\n" {
+	if err := writeZeppHRSeries(&stdout, &stderr, zeppHRSeriesCSV, nil, 0); err != nil || stdout.String() != "offset_sec,epoch_sec,bpm\n" {
 		t.Fatalf("csv %q err %v", stdout.String(), err)
 	}
 }
@@ -115,7 +115,7 @@ func (failingWriter) Write([]byte) (int, error) { return 0, errWriteFailed }
 func TestZeppWorkoutHRSeriesCSVWriteError(t *testing.T) {
 	t.Parallel()
 
-	err := writeZeppHRSeries(failingWriter{}, &bytes.Buffer{}, zeppHRSeriesCSV, []icu.ZeppHRSample{{BPM: 90}})
+	err := writeZeppHRSeries(failingWriter{}, &bytes.Buffer{}, zeppHRSeriesCSV, []icu.ZeppHRSample{{BPM: 90}}, 0)
 	if !errors.Is(err, errWriteFailed) {
 		t.Fatalf("err = %v, want errWriteFailed", err)
 	}

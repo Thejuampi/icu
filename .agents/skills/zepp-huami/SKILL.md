@@ -172,10 +172,15 @@ Request forms changed after that check and still unverified: legacy `/users/{id}
 
 The Zepp sport type integers map as follows:
 1=running, 2=walking, 3=cycling, 4=hiking, 5=swimming_pool, 6=open_water_swim,
-7=elliptical, 8=rowing, 9=climbing, 10=treadmill, 11=strength_training,
+7=elliptical, 8=rowing, 9=climbing, 10=stationary_bike, 11=strength_training,
 12=yoga, 13=pilates, 14=indoor_cycling, 15=basketball, 16=football, 17=tennis,
 18=badminton, 19=table_tennis, 20=golf, 21=skiing, 22=snowboarding,
 23=jump_rope, 24=dance. Default: unknown.
+
+Only 10 = stationary bike is confirmed against real data (19 Zepp /
+intervals.icu pairs); it was listed as treadmill before. The other values
+are unverified. `zepp workout --fit` maps 10 to FIT cycling /
+indoor_cycling and every other value to generic.
 
 ## Troubleshooting
 

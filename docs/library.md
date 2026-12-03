@@ -614,7 +614,8 @@ hosted on `api-mifit.huami.com` and uses its own auth flow. The flow is:
    consumers that need to construct signed requests manually.
 
 To keep a stable installation identity, call
-`ZeppLoginSession(email, password, ZeppLoginOptions{DeviceID: savedID})`.
+`ZeppLoginSession(email, password, ZeppLoginOptions{DeviceID: id})`, where
+`id` is the saved `DeviceID`.
 An empty `DeviceID` generates a UUID. Save the returned `DeviceID` for the
 next explicit password login and pass `session.ZeppAuthResult` to
 `NewZeppClientFromAuth`. For custom auth endpoints, supply both `TokensURL`
@@ -764,8 +765,24 @@ decoded typed form so downstream code can do whichever is convenient:
   `StepSeries` are decoded from Zepp's delta-encoded 2-byte shorts back into
   absolute values. The first short is absolute, each subsequent short is the
   signed delta from the previous one. The cumulative sum reconstructs the
-  absolute series. The detail response shape is unverified; an empty detail is
-  returned as an error naming the trackid and source.
+  absolute series. An empty detail is returned as an error naming the trackid
+  and source.
+- `WorkoutDetail.HRSamples` (`[]ZeppHRSample`: `OffsetSec`, `EpochSec`,
+  `BPM`) is the per-second heart rate decoded from the detail `heart_rate`
+  field (`dt,dhr;...` deltas, first pair absolute, empty `dt` = 1 s). A
+  malformed pair or an offset past 48 h is `ErrZeppWorkoutHeartRate`. A
+  sample outside 20-250 bpm (`ZeppMinValidBPM` / `ZeppMaxValidBPM`,
+  including 0) is dropped: the offset still accumulates, so later samples
+  keep their times, and the count is `DroppedHRSamples` (`droppedSamples`).
+  If every sample is dropped, the error is `ErrZeppWorkoutNoValidHR`. The
+  series is capped at 86400 kept samples.
+- `EncodeZeppWorkoutFIT(&detail)` encodes `HRSamples` as a FIT activity
+  (file_id, events, records, lap, session, activity; header and file CRC)
+  and returns the bytes plus a `FITSummary` (including `DroppedSamples`
+  copied from the detail). `ZeppFITSport` maps sportType 10 to cycling /
+  indoor_cycling and everything else to generic. An empty series is
+  `ErrZeppFITNoSamples`. `(*ZeppClient).WorkoutSportType` reads a
+  workout's sportType from the history (the detail has none).
 
 ### V2 wellness events
 

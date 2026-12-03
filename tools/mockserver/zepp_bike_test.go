@@ -67,3 +67,28 @@ func TestZeppMockBikeHeartRateSeries(t *testing.T) {
 		t.Fatalf("offset %d skips %d", offset, skips)
 	}
 }
+
+func TestZeppMockBikeGapWorkoutRealShape(t *testing.T) {
+	t.Parallel()
+	srv := newTestServer(t)
+
+	code, body := zeppGet(t, srv.URL+"/v1/sport/run/history.json", "tok")
+	data, _ := body["data"].(map[string]any)
+	summary, _ := data["summary"].([]any)
+	found := false
+	for _, raw := range summary {
+		item, _ := raw.(map[string]any)
+		if item["trackid"] == mockBikeGapTrackID() {
+			found = item["type"] == float64(mockBikeSportType)
+		}
+	}
+	if code != http.StatusOK || !found {
+		t.Fatalf("history code=%d has no gap-bike item", code)
+	}
+
+	code, body = zeppGet(t, srv.URL+"/v1/sport/run/detail.json?trackid="+mockBikeGapTrackID()+"&source="+mockWorkoutSource+"&userid=u1", "tok")
+	detail, _ := body["data"].(map[string]any)
+	if code != http.StatusOK || detail["heart_rate"] != mockBikeGapHeartRate() {
+		t.Fatalf("detail code=%d heart_rate=%v", code, detail["heart_rate"])
+	}
+}

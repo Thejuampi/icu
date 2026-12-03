@@ -255,22 +255,27 @@ type WorkoutDetail struct {
 	Steps       int    `json:"steps,omitempty"`
 	HRSeries    []int  `json:"hrSeries,omitempty"`
 	// HRSamples is the per-second heart-rate series from the detail
-	// `heart_rate` field, with offsets and UNIX times.
-	HRSamples   []ZeppHRSample `json:"hrSamples,omitempty"`
-	PaceSeries  []int          `json:"paceSeries,omitempty"`
-	AltSeries   []int          `json:"altitudeSeries,omitempty"`
-	PowerSeries []int          `json:"powerSeries,omitempty"`
-	StepSeries  []int          `json:"stepSeries,omitempty"`
+	// `heart_rate` field, with offsets and UNIX times. Samples outside
+	// 20-250 bpm (including 0) are dropped and counted in DroppedHRSamples;
+	// the kept samples keep their original offsets.
+	HRSamples        []ZeppHRSample `json:"hrSamples,omitempty"`
+	DroppedHRSamples int            `json:"droppedSamples,omitempty"`
+	PaceSeries       []int          `json:"paceSeries,omitempty"`
+	AltSeries        []int          `json:"altitudeSeries,omitempty"`
+	PowerSeries      []int          `json:"powerSeries,omitempty"`
+	StepSeries       []int          `json:"stepSeries,omitempty"`
 }
 
 // SportTypeName maps Zepp/Amazfit sport type integers to human-readable names.
 // Source: reverse-engineered from huami-token and the Zepp app.
+// Only 10 = stationary_bike is confirmed against real data (19 Zepp /
+// intervals.icu pairs); the other values are unverified.
 // Not exhaustive; falls back to "unknown" for unmapped values.
 func SportTypeName(t int) string {
 	sportNames := map[int]string{
 		1: "running", 2: "walking", 3: "cycling", 4: "hiking",
 		5: "swimming_pool", 6: "open_water_swim", 7: "elliptical", 8: "rowing",
-		9: "climbing", 10: "treadmill", 11: "strength_training", 12: "yoga",
+		9: "climbing", 10: "stationary_bike", 11: "strength_training", 12: "yoga",
 		13: "pilates", 14: "indoor_cycling", 15: "basketball", 16: "football",
 		17: "tennis", 18: "badminton", 19: "table_tennis", 20: "golf",
 		21: "skiing", 22: "snowboarding", 23: "jump_rope", 24: "dance",

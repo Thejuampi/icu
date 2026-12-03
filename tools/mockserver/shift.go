@@ -53,7 +53,7 @@ const (
 // loss ride on the same factor: on a fixed-gradient course climbing grows
 // with distance, so a separate factor would make the implied gradient drift.
 func distanceKeys() []string {
-	return []string{"distance", "icu_distance", "total_elevation_gain", "total_elevation_loss"}
+	return []string{channelDistance, "icu_distance", "total_elevation_gain", "total_elevation_loss"}
 }
 
 func movingKeys() []string {

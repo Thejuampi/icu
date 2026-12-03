@@ -497,9 +497,10 @@ func zeppWorkoutsCommand() *Command {
 func zeppWorkoutCommand() *Command {
 	return &Command{
 		Name:  "",
-		Usage: "zepp workout [--sport NAME] [--source SOURCE] [--hr-series json|csv] <id>",
+		Usage: "zepp workout [--sport NAME] [--source SOURCE] [--hr-series json|csv] [--fit PATH] <id>",
 		Description: "Fetch a single workout detail (HR, pace, altitude series). Default sport=run. Without --source the history source is looked up. " +
-			"--hr-series prints only the per-second heart-rate samples (offsetSec, epochSec, bpm) as JSON or CSV.",
+			"--hr-series prints only the per-second heart-rate samples (offsetSec, epochSec, bpm) as JSON or CSV. " +
+			"--fit writes those samples as a FIT activity file (never overwrites; uploads nothing) and prints a JSON summary.",
 		Run: func(args []string, flags map[string]string, _ *icu.Client, stdout, stderr io.Writer) error {
 			sport := icu.StringFlag(flags, "sport", "run")
 
@@ -514,6 +515,15 @@ func zeppWorkoutCommand() *Command {
 
 			if err := rejectEmptyFlag(flags, zeppHRSeriesFlag); err != nil {
 				return err
+			}
+
+			if err := rejectEmptyFlag(flags, zeppFITFlag); err != nil {
+				return err
+			}
+
+			fitPath := icu.StringFlag(flags, zeppFITFlag, "")
+			if fitPath != "" && icu.StringFlag(flags, zeppHRSeriesFlag, "") != "" {
+				return fmt.Errorf("%w: --%s and --%s cannot be combined", errInvalidValue, zeppFITFlag, zeppHRSeriesFlag)
 			}
 
 			hrFormat := icu.StringFlag(flags, zeppHRSeriesFlag, "")
@@ -538,8 +548,14 @@ func zeppWorkoutCommand() *Command {
 				}
 
 				if hrFormat != "" {
-					return writeZeppHRSeries(stdout, stderr, hrFormat, detail.HRSamples)
+					return writeZeppHRSeries(stdout, stderr, hrFormat, detail.HRSamples, detail.DroppedHRSamples)
 				}
+
+				if fitPath != "" {
+					return writeZeppWorkoutFIT(ctx, client, stdout, stderr, fitPath, &detail)
+				}
+
+				noteDroppedHRSamples(stderr, detail.DroppedHRSamples)
 
 				return writeJSON(stdout, detail)
 			})
@@ -933,13 +949,25 @@ const (
 	zeppHRSeriesCSV  = "csv"
 )
 
+// noteDroppedHRSamples reports how many heart-rate samples were dropped
+// for being outside 20-250 bpm (including 0). Offsets of kept samples are
+// unchanged.
+func noteDroppedHRSamples(stderr io.Writer, dropped int) {
+	if dropped > 0 {
+		fmt.Fprintf(stderr, "Note: dropped %d heart-rate sample(s) outside %d-%d bpm (including 0); offsets of the kept samples are unchanged.\n", dropped, icu.ZeppMinValidBPM, icu.ZeppMaxValidBPM)
+	}
+}
+
 // writeZeppHRSeries prints a workout's per-second HR samples as JSON (an
 // array, [] when there are none) or CSV with an offset_sec,epoch_sec,bpm
-// header. An empty series also prints a note on stderr.
-func writeZeppHRSeries(stdout, stderr io.Writer, format string, samples []icu.ZeppHRSample) error {
+// header. An empty series also prints a note on stderr. Out-of-range
+// samples that were dropped are reported on stderr.
+func writeZeppHRSeries(stdout, stderr io.Writer, format string, samples []icu.ZeppHRSample, dropped int) error {
 	if len(samples) == 0 {
 		fmt.Fprintln(stderr, "Note: the workout detail has no heart_rate samples.")
 	}
+
+	noteDroppedHRSamples(stderr, dropped)
 
 	if format == zeppHRSeriesJSON {
 		if samples == nil {

@@ -845,12 +845,13 @@ func (c *ZeppClient) WorkoutWithSource(ctx context.Context, trackID, source stri
 			start, _ = strconv.ParseInt(string(workoutData.TrackID), 10, 64)
 		}
 
-		samples, err := parseZeppHeartRate(workoutData.HeartRate, start)
+		samples, dropped, err := parseZeppHeartRate(workoutData.HeartRate, start)
 		if err != nil {
 			return WorkoutDetail{}, fmt.Errorf("trackid %s: %w", trackID, err)
 		}
 
 		detail.HRSamples = samples
+		detail.DroppedHRSamples = dropped
 	}
 
 	if decoded, err := decodeDeltaEncodedShorts(workoutData.PaceDelta); err == nil {

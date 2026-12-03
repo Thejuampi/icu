@@ -438,7 +438,7 @@ func TestSportTypeNameMapsKnownValues(t *testing.T) {
 		{7, "elliptical"},
 		{8, "rowing"},
 		{9, "climbing"},
-		{10, "treadmill"},
+		{10, "stationary_bike"},
 		{11, "strength_training"},
 		{12, "yoga"},
 		{13, "pilates"},
