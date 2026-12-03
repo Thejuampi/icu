@@ -357,6 +357,14 @@ func transportMessageNeedsRedaction(msg, userID, endpoint string) bool {
 	if userID != "" && strings.Contains(msg, userID) {
 		return true
 	}
+	if messageHasSensitiveURL(msg) {
+		return true
+	}
+	// Query-only or JSON-ish fields (token=, "login_token":"...", login_token: ...)
+	// must be redacted even when the cause has no URL and no userID.
+	if redactSensitiveQueryParams(msg) != msg {
+		return true
+	}
 
 	if endpoint == "" {
 		return false
@@ -375,18 +383,19 @@ func transportMessageNeedsRedaction(msg, userID, endpoint string) bool {
 }
 
 func redactTransportMessage(msg, userID, endpoint string) string {
-	msg = redactUserID(msg, userID)
-	if endpoint == "" {
-		return msg
-	}
-
-	shape := redactZeppEndpoint(endpoint)
-	if shape != "{redacted}" {
-		msg = strings.ReplaceAll(msg, endpoint, shape)
-		if u, err := url.Parse(endpoint); err == nil && u.RawQuery != "" {
-			msg = strings.ReplaceAll(msg, strings.TrimSuffix(endpoint, "?"+u.RawQuery), shape)
+	// Redact every URL in the text first so query-string removal does not
+	// depend on replacing userID or matching the exact endpoint string.
+	msg = redactURLsInText(msg)
+	if endpoint != "" {
+		shape := redactZeppEndpoint(endpoint)
+		if shape != "{redacted}" {
+			msg = strings.ReplaceAll(msg, endpoint, shape)
+			if u, err := url.Parse(endpoint); err == nil && u.RawQuery != "" {
+				msg = strings.ReplaceAll(msg, strings.TrimSuffix(endpoint, "?"+u.RawQuery), shape)
+			}
 		}
 	}
+	msg = redactSensitiveQueryParams(msg)
 
 	return redactUserID(msg, userID)
 }
@@ -433,4 +442,243 @@ func redactUserID(msg, userID string) string {
 	}
 
 	return strings.ReplaceAll(msg, userID, "{id}")
+}
+
+func messageHasSensitiveURL(msg string) bool {
+	for _, raw := range urlsInText(msg) {
+		u, err := url.Parse(raw)
+		if err != nil {
+			continue
+		}
+		if u.RawQuery != "" || u.User != nil || u.Fragment != "" {
+			return true
+		}
+	}
+
+	return false
+}
+
+// redactURLsInText replaces every URL in msg with redactZeppEndpoint, which
+// keeps the scheme, host and path shape and drops userinfo, query and fragment.
+func redactURLsInText(msg string) string {
+	var b strings.Builder
+	i := 0
+	for {
+		start, end, ok := nextURL(msg, i)
+		if !ok {
+			b.WriteString(msg[i:])
+
+			return b.String()
+		}
+		b.WriteString(msg[i:start])
+		b.WriteString(redactZeppEndpoint(msg[start:end]))
+		i = end
+	}
+}
+
+func urlsInText(msg string) []string {
+	var out []string
+	i := 0
+	for {
+		start, end, ok := nextURL(msg, i)
+		if !ok {
+			return out
+		}
+		out = append(out, msg[start:end])
+		i = end
+	}
+}
+
+func nextURL(msg string, from int) (int, int, bool) {
+	idx := strings.Index(msg[from:], "://")
+	if idx < 0 {
+		return 0, 0, false
+	}
+	colon := from + idx
+	schemeStart := colon
+	for schemeStart > from && isURLSchemeByte(msg[schemeStart-1]) {
+		schemeStart--
+	}
+	if schemeStart == colon || !isLetterByte(msg[schemeStart]) {
+		return nextURL(msg, colon+3)
+	}
+	end := colon + 3
+	for end < len(msg) && !isURLStopByte(msg[end]) {
+		end++
+	}
+	trimmed := trimURLPunct(msg[schemeStart:end])
+
+	return schemeStart, schemeStart + len(trimmed), true
+}
+
+func isURLSchemeByte(c byte) bool {
+	return isLetterByte(c) || (c >= '0' && c <= '9') || c == '+' || c == '.' || c == '-'
+}
+
+func isLetterByte(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+func isURLStopByte(c byte) bool {
+	switch c {
+	case ' ', '\t', '\n', '\r', '<', '>', '"', '\'':
+		return true
+	default:
+		return false
+	}
+}
+
+func trimURLPunct(raw string) string {
+	for raw != "" {
+		c := raw[len(raw)-1]
+		switch c {
+		case '.', ',', ';', ')', ']', '}', '"', '\'', ':':
+			raw = raw[:len(raw)-1]
+		default:
+			return raw
+		}
+	}
+
+	return raw
+}
+
+// redactSensitiveQueryParams replaces values of userId, device_id and any
+// key containing "token" (case-insensitive), including query-string
+// assignments (token=) and JSON-ish fields ("login_token":"value" or
+// login_token: value), so leftovers still get stripped if a URL was not
+// recognized as one.
+func redactSensitiveQueryParams(msg string) string {
+	var b strings.Builder
+	i := 0
+	for i < len(msg) {
+		sep := nextFieldSep(msg, i)
+		if sep < 0 {
+			b.WriteString(msg[i:])
+
+			return b.String()
+		}
+		if msg[sep] == ':' && sep+2 < len(msg) && msg[sep+1] == '/' && msg[sep+2] == '/' {
+			b.WriteString(msg[i : sep+3])
+			i = sep + 3
+
+			continue
+		}
+		key := fieldKey(msg, sep)
+		if key != "" && isSensitiveQueryKey(key) {
+			valStart := sep + 1
+			if msg[sep] == ':' {
+				for valStart < len(msg) && isFieldSpace(msg[valStart]) {
+					valStart++
+				}
+			}
+			b.WriteString(msg[i:valStart])
+			quoted := valStart < len(msg) && msg[valStart] == '"'
+			if quoted {
+				b.WriteString(`"{redacted}"`)
+			} else {
+				b.WriteString("{redacted}")
+			}
+			i = fieldValueEnd(msg, valStart, msg[sep])
+
+			continue
+		}
+		b.WriteString(msg[i : sep+1])
+		i = sep + 1
+	}
+
+	return b.String()
+}
+
+func nextFieldSep(msg string, from int) int {
+	eq := strings.IndexByte(msg[from:], '=')
+	colon := strings.IndexByte(msg[from:], ':')
+	switch {
+	case eq < 0 && colon < 0:
+		return -1
+	case eq < 0:
+		return from + colon
+	case colon < 0:
+		return from + eq
+	case eq < colon:
+		return from + eq
+	default:
+		return from + colon
+	}
+}
+
+func fieldKey(msg string, sep int) string {
+	end := sep
+	if end > 0 && (msg[end-1] == '"' || msg[end-1] == '\'') {
+		end--
+	}
+	start := end
+	for start > 0 && isFieldKeyByte(msg[start-1]) {
+		start--
+	}
+
+	return strings.Trim(msg[start:end], `"'`)
+}
+
+func isFieldKeyByte(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'
+}
+
+func isFieldSpace(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
+}
+
+func fieldValueEnd(msg string, from int, sep byte) int {
+	if from < len(msg) && msg[from] == '"' {
+		end := from + 1
+		for end < len(msg) {
+			if msg[end] == '\\' && end+1 < len(msg) {
+				end += 2
+
+				continue
+			}
+			if msg[end] == '"' {
+				return end + 1
+			}
+			end++
+		}
+
+		return end
+	}
+	if sep == '=' {
+		return queryValueEnd(msg, from)
+	}
+	end := from
+	for end < len(msg) {
+		switch msg[end] {
+		case ',', '}', '&', ' ', '\t', '\n', '\r':
+			return end
+		}
+		end++
+	}
+
+	return end
+}
+
+func queryValueEnd(msg string, from int) int {
+	e := from
+	for e < len(msg) {
+		c := msg[e]
+		switch c {
+		case '&', ' ', '\t', '\n', '\r', '#', '?':
+			return e
+		}
+		e++
+	}
+
+	return e
+}
+
+func isSensitiveQueryKey(key string) bool {
+	k := strings.ToLower(key)
+	switch k {
+	case "userid", "user_id", "user-id", "deviceid", "device_id", "device-id":
+		return true
+	default:
+		return strings.Contains(k, "token")
+	}
 }

@@ -216,6 +216,8 @@ func TestZeppLoginRejectsInvalidWebFlagBeforeSendingCredentials(t *testing.T) {
 	}
 }
 
+// TestZeppLoginDefaultUsesWebEndpoints freezes the #56 default: zepp login
+// without --android-unsafe uses the web endpoints, not Android.
 func TestZeppLoginDefaultUsesWebEndpoints(t *testing.T) {
 	assertZeppWebLoginRequest(t, nil, "")
 }
@@ -357,6 +359,7 @@ func TestZeppLoginWebFalseAloneUsesWebPath(t *testing.T) {
 	}
 }
 
+// TestZeppTokenDefaultUsesWebEndpoints freezes the #56 default for zepp token.
 func TestZeppTokenDefaultUsesWebEndpoints(t *testing.T) {
 	assertZeppWebLoginRequest(t, nil, "token")
 }
