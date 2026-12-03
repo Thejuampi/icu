@@ -76,7 +76,7 @@ func mockBikeSummary() map[string]any {
 	start := mockBikeStart().Unix()
 
 	return map[string]any{
-		"trackid":        mockBikeTrackID(),
+		mockKeyTrackID:   mockBikeTrackID(),
 		"dis":            mockBikeDistanceKm,
 		"calorie":        "410",
 		"end_time":       strconv.FormatInt(start+mockBikeDurationS, 10),
@@ -84,7 +84,7 @@ func mockBikeSummary() map[string]any {
 		"avg_pace":       "0",
 		"avg_heart_rate": "142",
 		"type":           mockBikeSportType,
-		"source":         mockWorkoutSource,
+		mockKeySource:    mockWorkoutSource,
 	}
 }
 
@@ -93,9 +93,9 @@ func mockBikeDetail() map[string]any {
 	trackSec := mockBikeStart().Unix()
 
 	return map[string]any{
-		"trackid":            trackSec,
-		"source":             mockWorkoutSource,
-		"distance":           mockBikeDistanceKm,
+		mockKeyTrackID:       trackSec,
+		mockKeySource:        mockWorkoutSource,
+		channelDistance:      mockBikeDistanceKm,
 		"heart_rate":         mockBikeHeartRate(),
 		"time":               "",
 		"longitude_latitude": "",
@@ -126,7 +126,7 @@ func mockBikeGapSummary() map[string]any {
 	start := mockBikeGapStart().Unix()
 
 	return map[string]any{
-		"trackid":        mockBikeGapTrackID(),
+		mockKeyTrackID:   mockBikeGapTrackID(),
 		"dis":            mockBikeDistanceKm,
 		"calorie":        "40",
 		"end_time":       strconv.FormatInt(start+7, 10),
@@ -134,7 +134,7 @@ func mockBikeGapSummary() map[string]any {
 		"avg_pace":       "0",
 		"avg_heart_rate": "97",
 		"type":           mockBikeSportType,
-		"source":         mockWorkoutSource,
+		mockKeySource:    mockWorkoutSource,
 	}
 }
 
@@ -142,9 +142,9 @@ func mockBikeGapDetail() map[string]any {
 	trackSec := mockBikeGapStart().Unix()
 
 	return map[string]any{
-		"trackid":            trackSec,
-		"source":             mockWorkoutSource,
-		"distance":           mockBikeDistanceKm,
+		mockKeyTrackID:       trackSec,
+		mockKeySource:        mockWorkoutSource,
+		channelDistance:      mockBikeDistanceKm,
 		"heart_rate":         mockBikeGapHeartRate(),
 		"time":               "",
 		"longitude_latitude": "",

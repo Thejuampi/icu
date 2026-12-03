@@ -81,6 +81,8 @@ const (
 	mockStartTimeKey = "startTime"
 	mockKeyTimestamp = "timestamp"
 	mockKeyUserID    = "userId"
+	mockKeyTrackID   = "trackid"
+	mockKeySource    = "source"
 )
 
 func isZeppPath(p string) bool {
@@ -873,7 +875,7 @@ func (s *server) zeppSport(w http.ResponseWriter, r *http.Request) {
 
 	q := r.URL.Query()
 	next := int64(0)
-	if v := q.Get("trackid"); v != "" {
+	if v := q.Get(mockKeyTrackID); v != "" {
 		next, _ = strconv.ParseInt(v, 10, 64)
 	}
 
@@ -900,7 +902,7 @@ func (s *server) zeppSport(w http.ResponseWriter, r *http.Request) {
 
 		v := mockZeppDayValues(date)
 		items = append(items, map[string]any{
-			"trackid":        strconv.FormatInt(trackSec, 10),
+			mockKeyTrackID:   strconv.FormatInt(trackSec, 10),
 			"dis":            strconv.Itoa(5000 + v.DeepMinutes*10),
 			"calorie":        strconv.Itoa(300 + v.LightMinutes),
 			"end_time":       strconv.FormatInt(trackSec+3600, 10),
@@ -908,7 +910,7 @@ func (s *server) zeppSport(w http.ResponseWriter, r *http.Request) {
 			"avg_pace":       "0",
 			"avg_heart_rate": strconv.Itoa(v.RestingHR),
 			"type":           1,
-			"source":         mockWorkoutSource,
+			mockKeySource:    mockWorkoutSource,
 		})
 	}
 
@@ -926,7 +928,7 @@ func (s *server) zeppSport(w http.ResponseWriter, r *http.Request) {
 //nolint:mnd // synthetic workout detail
 func (s *server) zeppSportDetail(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	trackID := q.Get("trackid")
+	trackID := q.Get(mockKeyTrackID)
 	if trackID == "" {
 		writeError(w, http.StatusBadRequest, "trackid is required")
 
@@ -942,7 +944,7 @@ func (s *server) zeppSportDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if q.Get("source") != mockWorkoutSource || q.Get("userid") == "" {
+	if q.Get(mockKeySource) != mockWorkoutSource || q.Get("userid") == "" {
 		writeJSON(w, http.StatusOK, mustMarshal(map[string]any{"code": 1, mockKeyMessage: mockSuccess, "data": map[string]any{}}))
 
 		return
@@ -966,12 +968,12 @@ func (s *server) zeppSportDetail(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, mustMarshal(map[string]any{
 		"code": 1, mockKeyMessage: mockSuccess,
 		"data": map[string]any{
-			"trackid":        trackID,
+			mockKeyTrackID:   trackID,
 			"type":           1,
 			"startTime":      trackSec,
 			"endTime":        trackSec + 3600,
 			"duration":       3600,
-			"distance":       10000,
+			channelDistance:  10000,
 			"calories":       450,
 			"avgHR":          v.RestingHR,
 			"maxHR":          v.RestingHR + 20,
