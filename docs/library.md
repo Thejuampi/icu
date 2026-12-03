@@ -614,7 +614,8 @@ hosted on `api-mifit.huami.com` and uses its own auth flow. The flow is:
    consumers that need to construct signed requests manually.
 
 To keep a stable installation identity, call
-`ZeppLoginSession(email, password, ZeppLoginOptions{DeviceID: savedID})`.
+`ZeppLoginSession(email, password, ZeppLoginOptions{DeviceID: id})`, where
+`id` is the saved `DeviceID`.
 An empty `DeviceID` generates a UUID. Save the returned `DeviceID` for the
 next explicit password login and pass `session.ZeppAuthResult` to
 `NewZeppClientFromAuth`. For custom auth endpoints, supply both `TokensURL`
