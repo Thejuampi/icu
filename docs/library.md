@@ -770,14 +770,18 @@ decoded typed form so downstream code can do whichever is convenient:
 - `WorkoutDetail.HRSamples` (`[]ZeppHRSample`: `OffsetSec`, `EpochSec`,
   `BPM`) is the per-second heart rate decoded from the detail `heart_rate`
   field (`dt,dhr;...` deltas, first pair absolute, empty `dt` = 1 s). A
-  malformed pair, an offset past 48 h, or a sample outside 20-250 bpm
-  (`ZeppMinValidBPM` / `ZeppMaxValidBPM`) is `ErrZeppWorkoutHeartRate`; the
-  series is capped at 86400 samples.
+  malformed pair or an offset past 48 h is `ErrZeppWorkoutHeartRate`. A
+  sample outside 20-250 bpm (`ZeppMinValidBPM` / `ZeppMaxValidBPM`,
+  including 0) is dropped: the offset still accumulates, so later samples
+  keep their times, and the count is `DroppedHRSamples` (`droppedSamples`).
+  If every sample is dropped, the error is `ErrZeppWorkoutNoValidHR`. The
+  series is capped at 86400 kept samples.
 - `EncodeZeppWorkoutFIT(&detail)` encodes `HRSamples` as a FIT activity
   (file_id, events, records, lap, session, activity; header and file CRC)
-  and returns the bytes plus a `FITSummary`. `ZeppFITSport` maps sportType
-  10 to cycling / indoor_cycling and everything else to generic. An empty
-  series is `ErrZeppFITNoSamples`. `(*ZeppClient).WorkoutSportType` reads a
+  and returns the bytes plus a `FITSummary` (including `DroppedSamples`
+  copied from the detail). `ZeppFITSport` maps sportType 10 to cycling /
+  indoor_cycling and everything else to generic. An empty series is
+  `ErrZeppFITNoSamples`. `(*ZeppClient).WorkoutSportType` reads a
   workout's sportType from the history (the detail has none).
 
 ### V2 wellness events

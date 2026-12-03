@@ -319,26 +319,74 @@ func TestParseZeppHeartRateRejectsOverflowAndRange(t *testing.T) {
 		"dt past 48 h":   {"0,95;172801,0", 0, "pair 2 time delta runs past 172800 s"},
 		"cumulative dt":  {"0,95;100000,0;72801,0", 0, "pair 3 time delta runs past"},
 		"huge dt":        {"0,95;99999999999999999999,0", 0, "pair 2 has a bad time delta"},
-		"bpm low":        {"0,95;,-76", 0, "pair 2 gives 19 bpm, outside 20-250"},
-		"bpm high":       {"0,251", 0, "pair 1 gives 251 bpm"},
-		"zero bpm":       {"0,0", 0, "pair 1 gives 0 bpm"},
 		"negative start": {"0,95", -1, "workout start is out of range"},
 		"start too big":  {"0,95", zeppMaxStartSec + 1, "workout start is out of range"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := parseZeppHeartRate(tc.series, tc.start)
-			if !errors.Is(err, ErrZeppWorkoutHeartRate) || !strings.Contains(err.Error(), tc.want) {
-				t.Fatalf("err = %v, want %q", err, tc.want)
+			_, dropped, err := parseZeppHeartRate(tc.series, tc.start)
+			if !errors.Is(err, ErrZeppWorkoutHeartRate) || !strings.Contains(err.Error(), tc.want) || dropped != 0 {
+				t.Fatalf("err = %v dropped %d, want %q", err, dropped, tc.want)
 			}
 		})
 	}
 
 	// Exactly 48 h and the documented bounds are accepted.
-	got, err := parseZeppHeartRate("0,20;172800,230", zeppMaxStartSec)
-	if err != nil || len(got) != 2 || got[1].OffsetSec != zeppMaxWorkoutOffsetSec || got[1].BPM != ZeppMaxValidBPM {
-		t.Fatalf("bounds: %+v err %v", got, err)
+	got, dropped, err := parseZeppHeartRate("0,20;172800,230", zeppMaxStartSec)
+	if err != nil || dropped != 0 || len(got) != 2 || got[1].OffsetSec != zeppMaxWorkoutOffsetSec || got[1].BPM != ZeppMaxValidBPM {
+		t.Fatalf("bounds: %+v dropped %d err %v", got, dropped, err)
+	}
+}
+
+func TestParseZeppHeartRateDropsOutOfRangeBPMKeepingOffsets(t *testing.T) {
+	t.Parallel()
+
+	// 0 at the start, 0 then 251 then 19 in the middle, 0 at the end.
+	// Offsets of kept samples stay on the original timeline (the series does not shift).
+	got, dropped, err := parseZeppHeartRate("0,0;,95;,-95;,96;2,155;,-232;,101;,-120", 1000)
+	want := []ZeppHRSample{
+		{OffsetSec: 1, EpochSec: 1001, BPM: 95},
+		{OffsetSec: 3, EpochSec: 1003, BPM: 96},
+		{OffsetSec: 7, EpochSec: 1007, BPM: 120},
+	}
+	if err != nil || dropped != 5 || len(got) != len(want) {
+		t.Fatalf("got %+v dropped %d err %v, want 3 samples dropped 5", got, dropped, err)
+	}
+
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("sample %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+}
+
+func TestParseZeppHeartRateAllInvalidIsError(t *testing.T) {
+	t.Parallel()
+
+	for name, series := range map[string]string{
+		"all zeros":    "0,0;,0;,0",
+		"low mid high": "0,0;,19;,232",
+		"single zero":  "0,0",
+		"single high":  "0,251",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got, dropped, err := parseZeppHeartRate(series, 1000)
+			if !errors.Is(err, ErrZeppWorkoutNoValidHR) || got != nil || dropped == 0 {
+				t.Fatalf("got %+v dropped %d err %v, want ErrZeppWorkoutNoValidHR", got, dropped, err)
+			}
+		})
+	}
+}
+
+func TestParseZeppHeartRateEmptySeriesIsNotAnError(t *testing.T) {
+	t.Parallel()
+
+	got, dropped, err := parseZeppHeartRate("", 1000)
+	if err != nil || dropped != 0 || got != nil {
+		t.Fatalf("got %+v dropped %d err %v", got, dropped, err)
 	}
 }
 

@@ -548,12 +548,14 @@ func zeppWorkoutCommand() *Command {
 				}
 
 				if hrFormat != "" {
-					return writeZeppHRSeries(stdout, stderr, hrFormat, detail.HRSamples)
+					return writeZeppHRSeries(stdout, stderr, hrFormat, detail.HRSamples, detail.DroppedHRSamples)
 				}
 
 				if fitPath != "" {
 					return writeZeppWorkoutFIT(ctx, client, stdout, stderr, fitPath, &detail)
 				}
+
+				noteDroppedHRSamples(stderr, detail.DroppedHRSamples)
 
 				return writeJSON(stdout, detail)
 			})
@@ -947,13 +949,25 @@ const (
 	zeppHRSeriesCSV  = "csv"
 )
 
+// noteDroppedHRSamples reports how many heart-rate samples were dropped
+// for being outside 20-250 bpm (including 0). Offsets of kept samples are
+// unchanged.
+func noteDroppedHRSamples(stderr io.Writer, dropped int) {
+	if dropped > 0 {
+		fmt.Fprintf(stderr, "Note: dropped %d heart-rate sample(s) outside %d-%d bpm (including 0); offsets of the kept samples are unchanged.\n", dropped, icu.ZeppMinValidBPM, icu.ZeppMaxValidBPM)
+	}
+}
+
 // writeZeppHRSeries prints a workout's per-second HR samples as JSON (an
 // array, [] when there are none) or CSV with an offset_sec,epoch_sec,bpm
-// header. An empty series also prints a note on stderr.
-func writeZeppHRSeries(stdout, stderr io.Writer, format string, samples []icu.ZeppHRSample) error {
+// header. An empty series also prints a note on stderr. Out-of-range
+// samples that were dropped are reported on stderr.
+func writeZeppHRSeries(stdout, stderr io.Writer, format string, samples []icu.ZeppHRSample, dropped int) error {
 	if len(samples) == 0 {
 		fmt.Fprintln(stderr, "Note: the workout detail has no heart_rate samples.")
 	}
+
+	noteDroppedHRSamples(stderr, dropped)
 
 	if format == zeppHRSeriesJSON {
 		if samples == nil {

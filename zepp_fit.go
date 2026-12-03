@@ -92,14 +92,15 @@ func ZeppFITSport(sportType int) (uint8, uint8) {
 
 // FITSummary describes an encoded FIT file.
 type FITSummary struct {
-	Records       int   `json:"records"`
-	Sport         uint8 `json:"sport"`
-	SubSport      uint8 `json:"subSport"`
-	StartEpochSec int64 `json:"startEpochSec"`
-	ElapsedSec    int64 `json:"elapsedSec"`
-	AvgHR         int   `json:"avgHr"`
-	MaxHR         int   `json:"maxHr"`
-	Bytes         int   `json:"bytes"`
+	Records        int   `json:"records"`
+	Sport          uint8 `json:"sport"`
+	SubSport       uint8 `json:"subSport"`
+	StartEpochSec  int64 `json:"startEpochSec"`
+	ElapsedSec     int64 `json:"elapsedSec"`
+	AvgHR          int   `json:"avgHr"`
+	MaxHR          int   `json:"maxHr"`
+	Bytes          int   `json:"bytes"`
+	DroppedSamples int   `json:"droppedSamples"`
 }
 
 type fitField struct {
@@ -318,6 +319,7 @@ func EncodeZeppWorkoutFIT(detail *WorkoutDetail) ([]byte, FITSummary, error) {
 		Records: len(samples), Sport: sport, SubSport: subSport,
 		StartEpochSec: startUnix, ElapsedSec: int64(end - start),
 		AvgHR: avgHR, MaxHR: maxHR, Bytes: len(out),
+		DroppedSamples: detail.DroppedHRSamples,
 	}, nil
 }
 

@@ -144,6 +144,93 @@ func TestZeppWorkoutFITFlagValidation(t *testing.T) {
 	}
 }
 
+func TestZeppWorkoutFITDropsZeroGapsAndKeepsOffsets(t *testing.T) {
+	withZeppTestEnv(t)
+	// 0 at the start, middle and end; kept samples stay at offsets 1, 3, 6.
+	trackID := newWorkoutFITMock(t, 10, "0,0;,95;,-95;,97;2,-97;,98;,-98", http.StatusOK)
+	path := filepath.Join(t.TempDir(), "gaps.fit")
+
+	out, stderr, err := runZeppWorkoutFIT(t, trackID, map[string]string{zeppFITFlag: path})
+	if err != nil {
+		t.Fatalf("fit: %v", err)
+	}
+
+	var got zeppFITOutput
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("summary %q: %v", out, err)
+	}
+
+	if got.DroppedSamples != 4 || got.Records != 3 || got.ElapsedSec != 6 || got.StartEpochSec == 0 {
+		t.Fatalf("summary = %+v, want 3 records, 4 dropped, elapsed 6", got)
+	}
+
+	if !strings.Contains(stderr, "dropped 4 heart-rate sample") {
+		t.Fatalf("stderr %q, want a dropped-count note", stderr)
+	}
+
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("expected a FIT file: %v", err)
+	}
+
+	// Default JSON and --hr-series keep the same offsets and report the drops.
+	start, err := strconv.ParseInt(trackID, 10, 64)
+	if err != nil {
+		t.Fatalf("trackID: %v", err)
+	}
+
+	detailOut, detailStderr, err := runZeppWorkoutFIT(t, trackID, map[string]string{})
+	if err != nil {
+		t.Fatalf("detail: %v", err)
+	}
+
+	var detail icu.WorkoutDetail
+	if err := json.Unmarshal([]byte(detailOut), &detail); err != nil {
+		t.Fatalf("detail %q: %v", detailOut, err)
+	}
+
+	want := []icu.ZeppHRSample{
+		{OffsetSec: 1, EpochSec: start + 1, BPM: 95},
+		{OffsetSec: 3, EpochSec: start + 3, BPM: 97},
+		{OffsetSec: 6, EpochSec: start + 6, BPM: 98},
+	}
+	if detail.DroppedHRSamples != 4 || len(detail.HRSamples) != 3 || detail.HRSamples[0] != want[0] || detail.HRSamples[2] != want[2] {
+		t.Fatalf("detail samples = %+v dropped %d, want %+v", detail.HRSamples, detail.DroppedHRSamples, want)
+	}
+
+	if !strings.Contains(detailStderr, "dropped 4 heart-rate sample") {
+		t.Fatalf("detail stderr %q", detailStderr)
+	}
+
+	seriesOut, seriesStderr, err := runZeppWorkoutFIT(t, trackID, map[string]string{zeppHRSeriesFlag: "json"})
+	if err != nil {
+		t.Fatalf("hr-series: %v", err)
+	}
+
+	var samples []icu.ZeppHRSample
+	if err := json.Unmarshal([]byte(seriesOut), &samples); err != nil || len(samples) != 3 || samples[1] != want[1] {
+		t.Fatalf("hr-series %q err %v", seriesOut, err)
+	}
+
+	if !strings.Contains(seriesStderr, "dropped 4 heart-rate sample") {
+		t.Fatalf("hr-series stderr %q", seriesStderr)
+	}
+}
+
+func TestZeppWorkoutFITAllInvalidWritesNoFile(t *testing.T) {
+	withZeppTestEnv(t)
+	trackID := newWorkoutFITMock(t, 10, "0,0;,0;,251", http.StatusOK)
+	path := filepath.Join(t.TempDir(), "none.fit")
+
+	_, _, err := runZeppWorkoutFIT(t, trackID, map[string]string{zeppFITFlag: path})
+	if !errors.Is(err, icu.ErrZeppWorkoutNoValidHR) {
+		t.Fatalf("err = %v, want ErrZeppWorkoutNoValidHR", err)
+	}
+
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("a file was written for an all-invalid series: %v", err)
+	}
+}
+
 func TestZeppWorkoutFITCreateError(t *testing.T) {
 	withZeppTestEnv(t)
 	trackID := newWorkoutFITMock(t, 10, "0,95", http.StatusOK)

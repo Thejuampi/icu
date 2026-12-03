@@ -60,6 +60,8 @@ func writeZeppWorkoutFIT(ctx context.Context, client *icu.ZeppClient, stdout, st
 		return fmt.Errorf("encode fit: %w", err)
 	}
 
+	noteDroppedHRSamples(stderr, summary.DroppedSamples)
+
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // the user names the output path
 	if errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("%w: %s", errFITExists, path)

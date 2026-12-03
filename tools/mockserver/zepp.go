@@ -887,6 +887,9 @@ func (s *server) zeppSport(w http.ResponseWriter, r *http.Request) {
 		if date == mockBikeStart().Format(time.DateOnly) && mockBikeStart().Unix() > next {
 			items = append(items, mockBikeSummary())
 		}
+		if date == mockBikeGapStart().Format(time.DateOnly) && mockBikeGapStart().Unix() > next {
+			items = append(items, mockBikeGapSummary())
+		}
 		if day.Day()%3 != 0 {
 			continue
 		}
@@ -947,6 +950,12 @@ func (s *server) zeppSportDetail(w http.ResponseWriter, r *http.Request) {
 
 	if trackID == mockBikeTrackID() {
 		writeJSON(w, http.StatusOK, mustMarshal(map[string]any{"code": 1, mockKeyMessage: mockSuccess, "data": mockBikeDetail()}))
+
+		return
+	}
+
+	if trackID == mockBikeGapTrackID() {
+		writeJSON(w, http.StatusOK, mustMarshal(map[string]any{"code": 1, mockKeyMessage: mockSuccess, "data": mockBikeGapDetail()}))
 
 		return
 	}

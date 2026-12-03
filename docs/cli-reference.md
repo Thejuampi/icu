@@ -935,13 +935,19 @@ the raw components.
   `dt,dhr;dt,dhr;...`, both deltas from the previous pair, the first pair
   absolute, an empty `dt` meaning 1 s. Each sample has `offsetSec` (from the
   start), `epochSec` (start + offset; start is `startTime` when present,
-  else the trackid) and `bpm`. Errors that name the pair position: a
-  malformed pair; a time delta that takes the offset past 48 h (172800 s,
-  which also rules out offset/epoch overflow); a sample outside the valid
-  range 20-250 bpm. The series is capped at 86400 samples (24 h at 1 Hz);
-  a longer series is an error. `--hr-series json` prints only the samples
-  as a JSON array (`[]` when there are none); `--hr-series csv` prints
-  `offset_sec,epoch_sec,bpm` rows.
+  else the trackid) and `bpm`. A malformed pair, or a time delta that
+  takes the offset past 48 h (172800 s, which also rules out offset/epoch
+  overflow), is an error naming the pair position. A sample outside
+  20-250 bpm (including 0, a common sensor drop-out) is dropped, not an
+  error: the offset still accumulates, so later samples keep their times
+  and the series does not shift. The count of dropped samples is
+  `droppedSamples` in the default JSON and the `--fit` summary, and a
+  note on stderr (including with `--hr-series`). If every sample is
+  dropped, the command errors (`no valid heart_rate samples remain`) and
+  `--fit` writes no file. The series is capped at 86400 kept samples
+  (24 h at 1 Hz); a longer series is an error. `--hr-series json` prints
+  only the kept samples as a JSON array (`[]` when there are none);
+  `--hr-series csv` prints `offset_sec,epoch_sec,bpm` rows.
   `--fit PATH` writes the samples as a FIT activity file: file_id (type
   activity), a timer start event, one record per sample (timestamp,
   heart_rate), a timer stop event, one lap, one session and one activity
@@ -952,11 +958,12 @@ the raw components.
   data). Sport comes from the history `type` (the real detail has none):
   10 (stationary bike) is cycling / indoor_cycling, every other value is
   generic / generic; if the type lookup fails the file is still written as
-  generic with a note on stderr. A workout without HR samples is an error
-  and writes no file. An existing file is never overwritten; the file is
-  created with mode 0600. The command prints a JSON summary (path, sport,
-  records, start, elapsed, average and max HR, bytes). `--fit` cannot be
-  combined with `--hr-series`. Nothing is uploaded anywhere: upload the file
+  generic with a note on stderr. A workout without HR samples, or with
+  none left after dropping out-of-range readings, is an error and writes
+  no file. An existing file is never overwritten; the file is created
+  with mode 0600. The command prints a JSON summary (path, sport,
+  records, start, elapsed, average and max HR, bytes, droppedSamples).
+  `--fit` cannot be combined with `--hr-series`. Nothing is uploaded anywhere: upload the file
   to intervals.icu yourself.
   Example: `icu zepp workout --hr-series csv TRACKID`
   Example: `icu zepp workout --fit ride.fit TRACKID`
