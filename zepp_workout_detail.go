@@ -27,9 +27,11 @@ type ZeppHRSample struct {
 }
 
 // zeppDistance decodes the detail `distance`, which the backend sends as a
-// JSON number or as a string. A numeric string is accepted; an empty or
-// non-numeric string is a clear error (the value is not echoed). Absent or
-// null means 0.
+// JSON number or as a string. A numeric string is accepted. Absent, null,
+// or an empty or whitespace-only string means unknown (0). A non-numeric
+// string is a clear error (the value is not echoed). There is no evidence
+// in the mock, the docs, or the public workout exporter that this field is
+// a series or array, so those forms stay a non-numeric error.
 type zeppDistance int
 
 func (d *zeppDistance) UnmarshalJSON(b []byte) error {
@@ -49,7 +51,9 @@ func (d *zeppDistance) UnmarshalJSON(b []byte) error {
 
 		text = strings.TrimSpace(s)
 		if text == "" {
-			return fmt.Errorf("%w: got an empty string", ErrZeppWorkoutDistance)
+			*d = 0
+
+			return nil
 		}
 	}
 

@@ -42,6 +42,8 @@ func TestZeppWorkoutDistanceAcceptsNumberAndNumericString(t *testing.T) {
 		"numeric string": {`"distance":"12000"`, 12000},
 		"padded string":  {`"distance":" 750 "`, 750},
 		"decimal string": {`"distance":"12000.6"`, 12001},
+		"empty string":   {`"distance":""`, 0},
+		"blank string":   {`"distance":"   "`, 0},
 		"null":           {`"distance":null`, 0},
 		"absent":         {`"heart_rate":""`, 0},
 	} {
@@ -60,14 +62,12 @@ func TestZeppWorkoutDistanceAcceptsNumberAndNumericString(t *testing.T) {
 	}
 }
 
-func TestZeppWorkoutDistanceRejectsEmptyOrNonNumericString(t *testing.T) {
+func TestZeppWorkoutDistanceRejectsNonNumericString(t *testing.T) {
 	t.Parallel()
 
 	for name, tc := range map[string]struct {
 		data, want string
 	}{
-		"empty":       {`"distance":""`, "empty string"},
-		"blank":       {`"distance":"   "`, "empty string"},
 		"non-numeric": {`"distance":"far"`, "non-numeric value (3 chars)"},
 		"series":      {`"distance":"1,2;3,4"`, "non-numeric value (7 chars)"},
 		"object":      {`"distance":{"m":1}`, "non-numeric value"},

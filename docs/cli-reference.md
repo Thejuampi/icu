@@ -927,8 +927,10 @@ the raw components.
   error naming the trackid and source. The delta-encoded series shape is
   unverified.
   `distance` may arrive as a JSON number or a string: a numeric string is
-  read as the number; an empty or non-numeric string is an error that
-  names `data.distance` (the raw value is not printed).
+  read as the number; an empty or whitespace-only string is unknown (0);
+  a non-numeric string is an error that names `data.distance` (the raw
+  value is not printed). There is no evidence that this field is a series
+  or array, so those forms are treated as non-numeric.
   `hrSamples` is the per-second heart rate from the detail `heart_rate`
   field, read the way the public Mi Fit and Zepp workout exporter reads it:
   `dt,dhr;dt,dhr;...`, both deltas from the previous pair, the first pair
